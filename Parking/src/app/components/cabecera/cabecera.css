@@ -1,0 +1,92 @@
+.cabecera {
+  min-height: 105px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 35px;
+  background: #ffffff;
+  border-bottom: 1px solid #e9eeeb;
+  box-sizing: border-box;
+}
+
+.informacion-pagina .ruta {
+  color: #89958f;
+  font-size: 11px;
+}
+
+.informacion-pagina h1 {
+  margin: 8px 0 4px;
+  color: #1d3029;
+  font-size: 23px;
+}
+
+.informacion-pagina p {
+  margin: 0;
+  color: #87918c;
+  font-size: 12px;
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.estado-directo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #398b64;
+  font-size: 11px;
+  background: #edf8f1;
+  padding: 8px 12px;
+  border-radius: 20px;
+}
+
+.punto-verde {
+  width: 7px;
+  height: 7px;
+  background: #45b77b;
+  border-radius: 50%;
+}
+
+.separador-vertical {
+  width: 1px;
+  height: 35px;
+  background: #e5eae7;
+  margin: 0 8px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  background: #dceee4;
+  color: #245c43;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.datos-usuario {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.datos-usuario strong {
+  font-size: 12px;
+  color: #263a31;
+}
+
+.datos-usuario span {
+  font-size: 10px;
+  color: #89958f;
+}
+
+.usuario > i {
+  color: #89958f;
+  font-size: 11px;
+}
