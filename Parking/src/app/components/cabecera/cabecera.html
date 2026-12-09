@@ -15,14 +15,20 @@
 
     <div class="separador-vertical"></div>
 
-    <div class="avatar">LM</div>
+    @if (auth.usuario(); as usuario) {
 
-    <div class="datos-usuario">
-      <strong>Laura Martínez</strong>
-      <span>Administradora</span>
-    </div>
+      <div class="avatar">{{ usuario.iniciales }}</div>
 
-    <i class="pi pi-chevron-down"></i>
+      <div class="datos-usuario">
+        <strong>{{ usuario.nombre }}</strong>
+        <span>{{ etiquetaRol(usuario.rol) }}</span>
+      </div>
+
+    }
+
+    <button type="button" class="boton-salir" (click)="cerrarSesion()" title="Cerrar sesión">
+      <i class="pi pi-sign-out"></i>
+    </button>
 
   </div>
 

@@ -90,3 +90,12 @@
   color: #89958f;
   font-size: 11px;
 }
+
+
+.boton-salir {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  padding: 6px;
+}

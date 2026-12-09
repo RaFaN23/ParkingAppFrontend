@@ -1,0 +1,318 @@
+
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.pagina-login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #ffffff;
+}
+
+/* PANEL IZQUIERDO */
+
+.panel-presentacion {
+  background: #123d32;
+  color: #ffffff;
+  padding: 45px 8%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  position: relative;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.logo-icono {
+  width: 43px;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #123d32;
+  border-radius: 12px;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.contenido-presentacion {
+  max-width: 520px;
+  margin: 55px auto;
+  width: 100%;
+}
+
+.etiqueta {
+  display: inline-block;
+  color: #a9d6c1;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 20px;
+}
+
+.contenido-presentacion h1 {
+  font-size: clamp(36px, 4vw, 55px);
+  line-height: 1.12;
+  letter-spacing: -2px;
+  margin: 0;
+  font-weight: 750;
+}
+
+.contenido-presentacion h1 span {
+  color: #8bc7a8;
+}
+
+.contenido-presentacion p {
+  color: #c1d5cd;
+  font-size: 15px;
+  line-height: 1.8;
+  max-width: 390px;
+  margin-top: 22px;
+}
+
+/* ILUSTRACIÓN DE APARCAMIENTO */
+
+.ilustracion-parking {
+  margin-top: 55px;
+  padding: 25px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.techo-parking {
+  height: 8px;
+  background: #8bc7a8;
+  border-radius: 5px;
+  margin-bottom: 18px;
+  opacity: 0.8;
+}
+
+.plazas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+
+.plaza {
+  height: 105px;
+  border: 2px dashed rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.plaza-libre {
+  color: #a9e3bd;
+  background: rgba(100, 190, 130, 0.12);
+}
+
+.plaza-ocupada {
+  color: #f0c58c;
+  background: rgba(220, 160, 90, 0.12);
+}
+
+.suelo-parking {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  margin-top: 18px;
+  border-radius: 5px;
+}
+
+.pie-presentacion {
+  color: #91b3a5;
+  font-size: 10px;
+  letter-spacing: 1.3px;
+}
+
+
+/* PANEL DERECHO */
+
+.panel-formulario {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 45px;
+  background: #ffffff;
+}
+
+.tarjeta-login {
+  width: 100%;
+  max-width: 410px;
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+}
+
+.cabecera-formulario {
+  margin-bottom: 12px;
+}
+
+.bienvenida {
+  color: #43856b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.7px;
+}
+
+.cabecera-formulario h2 {
+  color: #193d32;
+  font-size: 34px;
+  letter-spacing: -1px;
+  margin: 12px 0;
+}
+
+.cabecera-formulario p {
+  color: #788780;
+  font-size: 14px;
+  margin: 0;
+}
+
+
+/* CAMPOS */
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.campo label {
+  color: #29483d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.campo input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px;
+  border: 1px solid #dce5df;
+  border-radius: 9px;
+  background: #fbfdfb;
+  color: #193d32;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.campo input::placeholder {
+  color: #a4afa9;
+}
+
+.campo input:focus {
+  outline: none;
+  border-color: #43856b;
+  box-shadow: 0 0 0 3px rgba(67, 133, 107, 0.12);
+}
+
+
+/* BOTÓN */
+
+button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 9px;
+  background: #28664f;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+button:hover:not(:disabled) {
+  background: #194d3b;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+/* MENSAJES */
+
+.error {
+  margin: -10px 0;
+  color: #dc2626;
+  font-size: 13px;
+}
+
+.texto-seguridad {
+  text-align: center;
+  color: #89978f;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.texto-seguridad span {
+  color: #43856b;
+}
+
+
+/* DISEÑO PARA MÓVILES */
+
+@media (max-width: 850px) {
+  .pagina-login {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-presentacion {
+    min-height: 350px;
+    padding: 30px;
+  }
+
+  .contenido-presentacion {
+    margin: 45px auto 20px;
+  }
+
+  .contenido-presentacion h1 {
+    font-size: 38px;
+  }
+
+  .ilustracion-parking {
+    display: none;
+  }
+
+  .pie-presentacion {
+    margin-top: 20px;
+  }
+
+  .panel-formulario {
+    padding: 55px 25px;
+  }
+}
+
+@media (max-width: 480px) {
+  .panel-presentacion {
+    min-height: 290px;
+    padding: 25px;
+  }
+
+  .contenido-presentacion h1 {
+    font-size: 34px;
+  }
+
+  .panel-formulario {
+    padding: 40px 22px;
+  }
+
+  .cabecera-formulario h2 {
+    font-size: 29px;
+  }
+}

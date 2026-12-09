@@ -1,16 +1,24 @@
 
-<div class="aplicacion">
+@if (auth.sesionIniciada()) {
 
-  <app-barra-lateral></app-barra-lateral>
+  <div class="aplicacion">
 
-  <main class="contenido">
+    <app-barra-lateral></app-barra-lateral>
 
-    <app-cabecera></app-cabecera>
+    <main class="contenido">
 
-    <section class="contenido-principal">
-      <router-outlet></router-outlet>
-    </section>
+      <app-cabecera></app-cabecera>
 
-  </main>
+      <section class="contenido-principal">
+        <router-outlet></router-outlet>
+      </section>
 
-</div>
+    </main>
+
+  </div>
+
+} @else {
+
+  <router-outlet></router-outlet>
+
+}

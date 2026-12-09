@@ -1,9 +1,10 @@
 
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { BarraLateral } from './components/barraLateral/barraLateral';
 import { Cabecera } from './components/cabecera/cabecera';
+import { AuthServicio } from './services/authServicio';
 
 @Component({
   selector: 'app-root',
@@ -17,4 +18,5 @@ import { Cabecera } from './components/cabecera/cabecera';
   styleUrl: './app.css'
 })
 export class App {
+  auth = inject(AuthServicio);
 }
