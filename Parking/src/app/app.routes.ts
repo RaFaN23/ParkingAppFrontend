@@ -1,3 +1,15 @@
+
 import { Routes } from '@angular/router';
 
-export const routes: Routes = [];
+import { Dashboard } from './components/dashboard/dashboard';
+import { MapaPlazas } from './components/mapaPlazas/mapaPlazas';
+
+export const routes: Routes = [
+
+  { path: '', component: Dashboard },
+
+  { path: 'mapa', component: MapaPlazas },
+
+  { path: '**', redirectTo: '' }
+
+];

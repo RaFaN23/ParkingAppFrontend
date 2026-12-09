@@ -1,0 +1,163 @@
+
+@if (cargando) {
+  <p class="mensaje">Cargando mapa de plazas...</p>
+} @else if (error) {
+  <p class="mensaje error">{{ error }}</p>
+} @else {
+
+  <div class="pagina-mapa">
+
+    <div class="titulo">
+      <h2>Mapa de plazas</h2>
+      <p>Distribución y estado de las plazas del parking</p>
+    </div>
+
+    <div class="pestanas">
+
+      <button
+        [class.seleccionada]="plantaSeleccionada === -1"
+        (click)="cambiarPlanta(-1)">
+        Planta -1
+      </button>
+
+      <button
+        [class.seleccionada]="plantaSeleccionada === -2"
+        (click)="cambiarPlanta(-2)">
+        Planta -2
+      </button>
+
+      <button
+        [class.seleccionada]="plantaSeleccionada === -3"
+        (click)="cambiarPlanta(-3)">
+        Planta -3
+      </button>
+
+    </div>
+
+    <div class="leyenda">
+
+      <span>
+        <i class="punto libre"></i>
+        Libre
+      </span>
+
+      <span>
+        <i class="punto ocupada"></i>
+        Ocupada
+      </span>
+
+      <span>
+        <i class="punto bloqueada"></i>
+        Bloqueada
+      </span>
+
+      <span>
+        <i class="punto seleccionada"></i>
+        Seleccionada
+      </span>
+
+    </div>
+
+    <div class="contenido-mapa">
+
+      <section class="zona-mapa">
+
+        <div class="encabezado-mapa">
+          <h3>Planta {{ plantaSeleccionada }}</h3>
+          <span>{{ plazasPlanta.length }} plazas</span>
+        </div>
+
+        @if (plazasPlanta.length === 0) {
+
+          <p class="mensaje">No hay plazas registradas en esta planta.</p>
+
+        } @else {
+
+          <div class="mapa-parking">
+
+            @for (plaza of plazasPlanta; track plaza.id; let i = $index) {
+
+              @if (i === 5) {
+                <div class="pasillo">
+                  <span>←</span>
+                  <strong>CIRCULACIÓN</strong>
+                  <span>→</span>
+                </div>
+              }
+
+              <button
+                class="plaza"
+                [class.libre]="plaza.estado === 'libre'"
+                [class.ocupada]="plaza.estado === 'ocupada'"
+                [class.bloqueada]="plaza.estado === 'bloqueada'"
+                [class.seleccionada]="plazaSeleccionada?.id === plaza.id"
+                (click)="seleccionarPlaza(plaza)">
+
+                <span class="numero-plaza">
+                  {{ plaza.numero }}
+                </span>
+
+                <i class="pi pi-car"></i>
+
+                <span class="estado-plaza">
+                  {{ plaza.estado }}
+                </span>
+
+              </button>
+
+            }
+
+          </div>
+
+        }
+
+      </section>
+
+      <aside class="panel-detalles">
+
+        <h3>Detalles de la plaza</h3>
+
+        @if (plazaSeleccionada) {
+
+          <div class="detalle-principal">
+            <span>Número de plaza</span>
+            <strong>{{ plazaSeleccionada.numero }}</strong>
+          </div>
+
+          <div class="detalle">
+            <span>Planta</span>
+            <strong>{{ plazaSeleccionada.planta }}</strong>
+          </div>
+
+          <div class="detalle">
+            <span>Tipo</span>
+            <strong>{{ plazaSeleccionada.tipo }}</strong>
+          </div>
+
+          <div class="detalle">
+            <span>Estado</span>
+
+            <strong
+              class="estado-detalle"
+              [class.libre]="plazaSeleccionada.estado === 'libre'"
+              [class.ocupada]="plazaSeleccionada.estado === 'ocupada'"
+              [class.bloqueada]="plazaSeleccionada.estado === 'bloqueada'">
+
+              {{ plazaSeleccionada.estado }}
+
+            </strong>
+          </div>
+
+        } @else {
+
+          <p>No hay ninguna plaza seleccionada.</p>
+
+        }
+
+      </aside>
+
+    </div>
+
+  </div>
+
+}
