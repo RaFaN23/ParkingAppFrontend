@@ -1,3 +1,4 @@
+
 <header class="cabecera">
 
   <div class="informacion-pagina">
@@ -17,7 +18,9 @@
 
     @if (auth.usuario(); as usuario) {
 
-      <div class="avatar">{{ usuario.iniciales }}</div>
+      <div class="avatar">
+        {{ usuario.iniciales }}
+      </div>
 
       <div class="datos-usuario">
         <strong>{{ usuario.nombre }}</strong>
@@ -26,8 +29,16 @@
 
     }
 
-    <button type="button" class="boton-salir" (click)="cerrarSesion()" title="Cerrar sesión">
+    <button
+      type="button"
+      class="boton-salir"
+      (click)="cerrarSesion()"
+      title="Cerrar sesión"
+      aria-label="Cerrar sesión">
+
       <i class="pi pi-sign-out"></i>
+      <span>Cerrar sesión</span>
+
     </button>
 
   </div>

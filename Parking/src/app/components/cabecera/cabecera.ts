@@ -1,25 +1,24 @@
 import { Component, inject } from '@angular/core';
-
 import { AuthServicio } from '../../services/authServicio';
 
 @Component({
   selector: 'app-cabecera',
   standalone: true,
   templateUrl: './cabecera.html',
-  styleUrl: './cabecera.css'
+  styleUrl: './cabecera.css',
 })
 export class Cabecera {
-
   auth = inject(AuthServicio);
 
   fechaActual = new Date();
 
   etiquetaRol(rol: string): string {
     const etiquetas: Record<string, string> = {
-      ADMIN: 'Administración',
+      ADMIN: 'Administrador',
       OPERADOR: 'Operador',
-      ABONADO: 'Abonado'
+      ABONADO: 'Abonado',
     };
+
     return etiquetas[rol] ?? rol;
   }
 

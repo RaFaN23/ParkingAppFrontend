@@ -1,0 +1,292 @@
+
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.pagina-registro {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #ffffff;
+  font-family: Arial, sans-serif;
+}
+
+/* PANEL IZQUIERDO */
+
+.panel-presentacion {
+  background: #123d32;
+  color: white;
+  padding: 45px 9%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.logo {
+  width: 43px;
+  height: 43px;
+  border: 2px solid white;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 25px;
+}
+
+.contenido-presentacion {
+  max-width: 470px;
+  margin: 55px auto;
+  width: 100%;
+}
+
+.etiqueta {
+  color: #a7d2bd;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.contenido-presentacion h1 {
+  font-size: clamp(35px, 4vw, 55px);
+  line-height: 1.12;
+  margin: 22px 0;
+}
+
+.contenido-presentacion p {
+  color: #d0e0d9;
+  line-height: 1.7;
+  font-size: 15px;
+  max-width: 390px;
+}
+
+.ilustracion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 55px;
+}
+
+.plaza {
+  width: 105px;
+  height: 145px;
+  border: 2px dashed #7ba995;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #a7d2bd;
+  font-size: 35px;
+}
+
+.plaza-dos {
+  background: #28664f;
+  border: 2px solid #a7d2bd;
+  color: white;
+}
+
+.texto-inferior {
+  color: #a7d2bd;
+  font-size: 13px;
+}
+
+/* PANEL DERECHO */
+
+.panel-formulario {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 35px 25px;
+}
+
+.formulario {
+  width: 100%;
+  max-width: 430px;
+}
+
+.encabezado-formulario {
+  margin-bottom: 27px;
+}
+
+.etiqueta-formulario {
+  color: #398065;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.encabezado-formulario h2 {
+  color: #183d32;
+  font-size: 34px;
+  margin: 12px 0 8px;
+}
+
+.encabezado-formulario p {
+  color: #77827d;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.campo label {
+  color: #263d34;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.campo input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  border: 1px solid #dce5df;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  color: #263d34;
+  background: white;
+}
+
+.campo input:focus {
+  border-color: #398065;
+  box-shadow: 0 0 0 3px #39806518;
+}
+
+.campo input::placeholder {
+  color: #aab4ae;
+}
+
+.campo small {
+  color: #87918b;
+  font-size: 11px;
+}
+
+.boton-registro {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  padding: 14px;
+  margin-top: 5px;
+  background: #28664f;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.boton-registro:hover:not(:disabled) {
+  background: #194b39;
+}
+
+.boton-registro:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mensaje-error {
+  background: #fff0f0;
+  color: #b42318;
+  border: 1px solid #f3c5c2;
+  padding: 11px;
+  border-radius: 7px;
+  font-size: 13px;
+  margin-bottom: 13px;
+}
+
+.enlace-login {
+  text-align: center;
+  margin-top: 22px;
+  color: #77827d;
+  font-size: 13px;
+}
+
+.enlace-login button {
+  border: none;
+  background: none;
+  color: #28664f;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.nota-seguridad {
+  text-align: center;
+  color: #89938e;
+  font-size: 11px;
+  margin-top: 27px;
+}
+
+/* DISEÑO PARA MÓVILES */
+
+@media (max-width: 850px) {
+  .pagina-registro {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-presentacion {
+    padding: 25px 8%;
+  }
+
+  .contenido-presentacion {
+    margin: 35px auto 15px;
+  }
+
+  .contenido-presentacion h1 {
+    font-size: 35px;
+  }
+
+  .ilustracion {
+    margin-top: 25px;
+  }
+
+  .plaza {
+    width: 75px;
+    height: 95px;
+  }
+
+  .texto-inferior {
+    display: none;
+  }
+
+  .panel-formulario {
+    padding: 40px 22px;
+  }
+}
+
+@media (max-width: 480px) {
+  .panel-presentacion {
+    padding: 22px;
+  }
+
+  .contenido-presentacion {
+    margin: 25px auto 10px;
+  }
+
+  .ilustracion {
+    gap: 10px;
+  }
+
+  .plaza {
+    width: 65px;
+    height: 80px;
+  }
+
+  .panel-formulario {
+    padding: 32px 20px;
+  }
+}

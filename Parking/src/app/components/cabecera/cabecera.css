@@ -1,3 +1,4 @@
+
 .cabecera {
   min-height: 105px;
   display: flex;
@@ -58,8 +59,8 @@
 }
 
 .avatar {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   background: #dceee4;
   color: #245c43;
   border-radius: 50%;
@@ -68,12 +69,14 @@
   justify-content: center;
   font-size: 12px;
   font-weight: bold;
+  flex-shrink: 0;
 }
 
 .datos-usuario {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 90px;
 }
 
 .datos-usuario strong {
@@ -86,16 +89,55 @@
   color: #89958f;
 }
 
-.usuario > i {
-  color: #89958f;
-  font-size: 11px;
+.boton-salir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #e4ebe6;
+  background: #ffffff;
+  color: #52665b;
+  padding: 10px 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: 0.2s;
 }
 
+.boton-salir:hover {
+  background: #fff1f0;
+  border-color: #f2c7c3;
+  color: #c0392b;
+}
 
-.boton-salir {
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: inherit;
-  padding: 6px;
+.boton-salir i {
+  font-size: 14px;
+}
+
+@media (max-width: 750px) {
+  .cabecera {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .usuario {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 450px) {
+  .estado-directo,
+  .separador-vertical {
+    display: none;
+  }
+
+  .datos-usuario {
+    flex: 1;
+  }
+
+  .boton-salir span {
+    display: none;
+  }
 }

@@ -8,10 +8,9 @@ import { PeticionLogin, RespuestaLogin, UsuarioSesion } from '../models/auth';
 const CLAVE_TOKEN = 'parking_token';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AuthServicio {
-
   private http = inject(HttpClient);
   private router = inject(Router);
 
@@ -33,19 +32,19 @@ export class AuthServicio {
       rol: contenido['rol'] ?? '',
       iniciales: nombre
         .split(' ')
-        .filter(parte => parte.length > 0)
+        .filter((parte) => parte.length > 0)
         .slice(0, 2)
-        .map(parte => parte[0].toUpperCase())
-        .join('')
+        .map((parte) => parte[0].toUpperCase())
+        .join(''),
     };
   });
 
   login(datos: PeticionLogin): Observable<RespuestaLogin> {
     return this.http.post<RespuestaLogin>(this.apiUrl + '/login', datos).pipe(
-      tap(respuesta => {
+      tap((respuesta) => {
         localStorage.setItem(CLAVE_TOKEN, respuesta.token);
         this.token.set(respuesta.token);
-      })
+      }),
     );
   }
 
@@ -81,10 +80,19 @@ export class AuthServicio {
     }
     try {
       const central = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      const bytes = Uint8Array.from(atob(central), caracter => caracter.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(central), (caracter) => caracter.charCodeAt(0));
       return JSON.parse(new TextDecoder().decode(bytes));
     } catch {
       return null;
     }
+  }
+
+  registrar(datos: {
+    nombre: string;
+    email: string;
+    matricula: string;
+    password: string;
+  }): Observable<{ mensaje: string }> {
+    return this.http.post<{ mensaje: string }>(this.apiUrl + '/registro', datos);
   }
 }

@@ -315,4 +315,25 @@ button:disabled {
   .cabecera-formulario h2 {
     font-size: 29px;
   }
+
+  .enlace-registro {
+    text-align: center;
+    margin-top: 20px;
+    color: #77827d;
+    font-size: 13px;
+  }
+
+  .enlace-registro a {
+    color: #28664f;
+    font-weight: 700;
+    text-decoration: none;
+    margin-left: 4px;
+    cursor: pointer;
+  }
+
+  .enlace-registro a:hover {
+    color: #1d4939;
+    text-decoration: underline;
+  }
+
 }
