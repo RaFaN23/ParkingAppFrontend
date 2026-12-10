@@ -38,7 +38,7 @@ export class Login implements OnInit {
     const params = this.ruta.snapshot.queryParamMap;
 
     if (params.get('motivo') === 'sin-permiso') {
-      this.error.set('Esta cuenta no tiene acceso al panel. Solo pueden entrar administradores.');
+      this.error.set('Esta cuenta tiene un rol que la aplicación no reconoce.');
     } else if (params.get('registrado') === '1') {
       this.aviso.set('Cuenta creada. Ya puedes iniciar sesión.');
     }
@@ -66,14 +66,15 @@ export class Login implements OnInit {
       next: () => {
         this.cargando.set(false);
 
-        // El panel es solo para administradores
-        if (!this.auth.esAdmin()) {
+        // Cada rol entra en su propia pantalla de inicio (administración, cabina o zona de abonado)
+        const inicio = this.auth.rutaInicio();
+        if (!inicio) {
           this.auth.limpiarSesion();
-          this.error.set('Esta cuenta no tiene acceso al panel. Solo pueden entrar administradores.');
+          this.error.set('Esta cuenta tiene un rol que la aplicación no reconoce.');
           return;
         }
 
-        this.router.navigate(['/']);
+        this.router.navigate([inicio]);
       },
 
       error: (fallo: HttpErrorResponse) => {

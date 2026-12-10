@@ -1,6 +1,6 @@
 
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { RespuestaPlazas } from '../models/plaza';
 import { API, PlazasLibresGrupo } from '../models/api';
@@ -22,9 +22,12 @@ export class PlazaServicio {
     return this.obtenerPlazas();
   }
 
-  // Pública: plazas libres agrupadas por planta y tipo
-  disponibilidad(): Observable<PlazasLibresGrupo[]> {
-    return this.http.get<PlazasLibresGrupo[]>(this.apiUrl + '/disponibilidad');
+  // Pública: plazas libres agrupadas por planta y tipo (filtros opcionales por parámetros de la URL)
+  disponibilidad(planta?: number, tipo?: string): Observable<PlazasLibresGrupo[]> {
+    let params = new HttpParams();
+    if (planta !== undefined) { params = params.set('planta', planta); }
+    if (tipo) { params = params.set('tipo', tipo); }
+    return this.http.get<PlazasLibresGrupo[]>(this.apiUrl + '/disponibilidad', { params });
   }
 
   // El backend devuelve un texto plano, no JSON

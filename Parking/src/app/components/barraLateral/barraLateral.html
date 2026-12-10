@@ -12,13 +12,13 @@
   </div>
 
   <nav class="menu">
-    @for (grupo of grupos; track grupo.titulo) {
+    @for (grupo of grupos(); track grupo.titulo) {
       <span class="menu-titulo">{{ grupo.titulo }}</span>
 
       @for (enlace of grupo.enlaces; track enlace.ruta) {
         <a [routerLink]="enlace.ruta"
            routerLinkActive="activo"
-           [routerLinkActiveOptions]="{ exact: enlace.ruta === '/' }">
+           [routerLinkActiveOptions]="{ exact: !!enlace.exacto }">
           <app-icono [nombre]="enlace.icono" [tamano]="20" />
           <span>{{ enlace.texto }}</span>
         </a>

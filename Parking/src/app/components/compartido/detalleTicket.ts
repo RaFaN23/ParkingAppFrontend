@@ -44,7 +44,7 @@ import { duracion, euros, fechaHora, numeroTicket } from '../../util/formato';
           }
         </div>
 
-        @if (t.estado !== 'PAGADO') {
+        @if (t.estado !== 'PAGADO' && !soloLectura()) {
           <form class="promo" (ngSubmit)="aplicar()">
             <div class="campo">
               <label for="det-promo">Aplicar una promoción</label>
@@ -79,6 +79,8 @@ export class DetalleTicket {
 
   abierto = input(false);
   idTicket = input<number | null>(null);
+  // true = solo consulta (zona de abonado): no se ofrece aplicar promociones
+  soloLectura = input(false);
   cerrar = output<void>();
   cambiado = output<void>();
 
@@ -121,7 +123,7 @@ export class DetalleTicket {
       next: ticket => {
         this.cargando.set(false);
         this.ticket.set(ticket);
-        if (ticket.estado !== 'PAGADO' && this.promociones().length === 0) {
+        if (ticket.estado !== 'PAGADO' && !this.soloLectura() && this.promociones().length === 0) {
           this.promos.listar().subscribe({ next: lista => this.promociones.set(lista) });
         }
       },

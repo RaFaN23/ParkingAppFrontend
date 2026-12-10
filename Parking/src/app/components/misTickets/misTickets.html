@@ -1,0 +1,123 @@
+
+<div class="pagina">
+
+  <div class="pagina-cabecera">
+    <div>
+      <h1>Mis tickets</h1>
+      <p>Historial de estancias de tus vehículos abonados.</p>
+    </div>
+    <div class="acciones">
+      <span class="sello-vivo" role="status">
+        <span class="punto" aria-hidden="true"></span>
+        @if (actualizado(); as hora) {
+          Actualizado {{ hora.toLocaleTimeString('es-ES') }}
+        } @else {
+          Conectando...
+        }
+      </span>
+    </div>
+  </div>
+
+  @if (enCurso(); as t) {
+    <div class="en-curso" role="status">
+      <div>
+        <span class="en-curso-etiqueta">Ahora mismo en el parking</span>
+        <strong class="en-curso-matricula">{{ t.matricula }}</strong>
+        <span class="en-curso-detalle">
+          Plaza {{ t.numeroPlaza }} · entró {{ fechaHora(t.horaEntrada) }}
+        </span>
+      </div>
+      <div class="en-curso-tiempo">
+        <span>Tiempo dentro</span>
+        <strong>{{ tiempoEnCurso() }}</strong>
+      </div>
+      <button type="button" class="boton boton-secundario" (click)="verDetalle(t.id)">Ver ticket</button>
+    </div>
+  }
+
+  <div class="rejilla-kpi">
+    <div class="kpi">
+      <span class="kpi-etiqueta">Tickets</span>
+      <span class="kpi-valor">{{ totalEmitidos() }}</span>
+      <span class="kpi-detalle">Histórico completo</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">En estancia</span>
+      <span class="kpi-valor">{{ totalActivos() }}</span>
+      <span class="kpi-detalle">Vehículos dentro ahora</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">Pagados</span>
+      <span class="kpi-valor">{{ totalPagados() }}</span>
+      <span class="kpi-detalle">Estancias terminadas</span>
+    </div>
+  </div>
+
+  <div class="tarjeta">
+
+    <div class="tarjeta-cabecera">
+      <h2>Historial</h2>
+      <span>{{ total() }} tickets</span>
+    </div>
+
+    <div class="pestanas">
+      <button type="button" [class.activa]="pestana() === ''" (click)="elegirPestana('')">Todos</button>
+      <button type="button" [class.activa]="pestana() === 'ACTIVO'" (click)="elegirPestana('ACTIVO')">En estancia</button>
+      <button type="button" [class.activa]="pestana() === 'PAGADO'" (click)="elegirPestana('PAGADO')">Pagados</button>
+    </div>
+
+    <form class="barra-filtros" (ngSubmit)="filtrar()">
+      <input type="date" name="desde" title="Entrada desde" aria-label="Entrada desde"
+             [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
+      <input type="date" name="hasta" title="Entrada hasta" aria-label="Entrada hasta"
+             [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
+      <button type="submit" class="boton boton-secundario">Filtrar</button>
+      <button type="button" class="boton boton-secundario" (click)="limpiar()">Limpiar</button>
+      <button type="button" class="boton boton-secundario" (click)="exportar()" [disabled]="filas().length === 0">
+        <app-icono nombre="descarga" [tamano]="16" /> Exportar
+      </button>
+    </form>
+
+    @if (error()) { <div class="aviso-error" role="alert">{{ error() }}</div> }
+
+    @if (cargando()) {
+      <p class="aviso">Cargando tus tickets...</p>
+    } @else if (filas().length === 0) {
+      <p class="aviso">No hay tickets con estos filtros.</p>
+    } @else {
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Ticket / Matrícula</th><th>Entrada</th><th>Salida</th><th>Plaza</th>
+            <th>Duración</th><th>Importe</th><th>Estado</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of filas(); track t.id) {
+            <tr>
+              <td class="matricula">{{ numeroTicket(t.id) }} · {{ t.matricula }}</td>
+              <td>{{ fechaHora(t.horaEntrada) }}</td>
+              <td>{{ fechaHora(t.horaSalida) }}</td>
+              <td>{{ t.numeroPlaza }}</td>
+              <td>{{ tiempo(t) }}</td>
+              <td>{{ t.estado === 'PAGADO' ? euros(t.importe) : 'En curso' }}</td>
+              <td>
+                <span class="insignia" [class.insignia-verde]="t.estado === 'PAGADO'" [class.insignia-ambar]="t.estado !== 'PAGADO'">
+                  {{ t.estado === 'PAGADO' ? 'Pagado' : 'En estancia' }}
+                </span>
+              </td>
+              <td class="derecha"><button type="button" class="enlace" (click)="verDetalle(t.id)">Ver detalle</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <app-paginacion [pagina]="pagina()" [tamano]="tamano" [total]="total()" etiqueta="tickets" (cambiar)="irAPagina($event)" />
+
+  </div>
+
+</div>
+
+<app-detalle-ticket [abierto]="detalleAbierto()" [idTicket]="idDetalle()" [soloLectura]="true"
+                    (cerrar)="detalleAbierto.set(false)" />

@@ -1,0 +1,132 @@
+
+<div class="pagina">
+
+  <div class="pagina-cabecera">
+    <div>
+      <h1>Disponibilidad y tarifa</h1>
+      <p>Plazas libres ahora mismo en cada planta y lo que cuesta aparcar.</p>
+    </div>
+    <div class="acciones">
+      <span class="sello-vivo" role="status">
+        <span class="punto" aria-hidden="true"></span>
+        @if (actualizado(); as hora) {
+          Actualizado {{ hora.toLocaleTimeString('es-ES') }}
+        } @else {
+          Conectando...
+        }
+      </span>
+    </div>
+  </div>
+
+  @if (error()) { <div class="aviso-error" role="alert">{{ error() }}</div> }
+
+  <div class="rejilla-kpi">
+    <div class="kpi">
+      <span class="kpi-etiqueta">Plazas libres</span>
+      <span class="kpi-valor">{{ totalLibres() }}</span>
+      <span class="kpi-detalle">{{ tipo() ? etiquetaTipo(tipo()) : 'De todos los tipos' }}</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">Plantas con hueco</span>
+      <span class="kpi-valor">{{ plantasConHueco() }}</span>
+      <span class="kpi-detalle">De {{ plantas().length }} plantas</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">Precio por minuto</span>
+      <span class="kpi-valor">{{ tarifa() ? euros(tarifa()!.precioPorMin) : '—' }}</span>
+      <span class="kpi-detalle">
+        @if (tarifa(); as t) { Tras {{ t.minCortesia }} min de cortesía } @else { Tarifa vigente }
+      </span>
+    </div>
+  </div>
+
+  <div class="rejilla-2">
+
+    <!-- ===== Disponibilidad por planta ===== -->
+    <div class="tarjeta">
+      <div class="tarjeta-cabecera">
+        <h2>Plazas libres por planta</h2>
+        <div class="filtro">
+          <label for="disp-tipo">Tipo</label>
+          <select id="disp-tipo" name="tipo" [ngModel]="tipo()" (ngModelChange)="tipo.set($event)">
+            <option value="">Todos</option>
+            @for (t of tipos; track t) {
+              <option [value]="t">{{ etiquetaTipo(t) }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (cargando()) {
+        <p class="aviso">Consultando disponibilidad...</p>
+      } @else if (plantas().length === 0) {
+        <p class="aviso">No hay plazas libres{{ tipo() ? ' de este tipo' : '' }} en este momento.</p>
+      } @else {
+        <div class="plantas">
+          @for (p of plantas(); track p.planta) {
+            <section class="planta" [class.completa]="p.total === 0">
+              <header>
+                <h3>Planta {{ p.planta }}</h3>
+                <strong>{{ p.total }} <small>libres</small></strong>
+              </header>
+
+              <div class="barra" role="img" [attr.aria-label]="p.total + ' plazas libres en la planta ' + p.planta">
+                <span [style.width.%]="anchoBarra(p)"></span>
+              </div>
+
+              <ul>
+                @for (t of p.tipos; track t.tipo) {
+                  <li>
+                    <span class="simbolo" aria-hidden="true">{{ simbolo(t.tipo) }}</span>
+                    <span class="nombre">{{ etiquetaTipo(t.tipo) }}</span>
+                    <span class="cuenta" [class.cero]="t.libres === 0">{{ t.libres }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- ===== Tarifa vigente ===== -->
+    <div class="tarjeta">
+      <div class="tarjeta-cabecera">
+        <h2>Tarifa vigente</h2>
+        @if (tarifa(); as t) { <span>Desde el {{ fechaCorta(t.fechaAplica) }}</span> }
+      </div>
+
+      @if (errorTarifa()) {
+        <div class="aviso-error" role="alert">{{ errorTarifa() }}</div>
+      } @else if (!tarifa()) {
+        <p class="aviso">Cargando tarifa...</p>
+      } @else {
+        @if (tarifa(); as t) {
+          <dl class="datos">
+            <div><dt>Minutos de cortesía</dt><dd>{{ t.minCortesia }} min</dd></div>
+            <div><dt>Precio por minuto</dt><dd>{{ euros(t.precioPorMin) }}</dd></div>
+            <div><dt>Tope máximo cada 24 h</dt><dd>{{ euros(t.topeMaximo) }}</dd></div>
+          </dl>
+
+          <h3 class="subtitulo">Ejemplos de estancia</h3>
+          <table class="tabla ejemplos">
+            <tbody>
+              @for (e of ejemplos(); track e.minutos) {
+                <tr>
+                  <td>{{ e.etiqueta }}</td>
+                  <td class="derecha"><strong>{{ e.importe === 0 ? 'Gratis' : euros(e.importe) }}</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <small class="nota">
+            Si tu matrícula tiene un abono vigente no pagas la estancia. Las promociones del parking se
+            descuentan en minutos al cobrar.
+          </small>
+        }
+      }
+    </div>
+
+  </div>
+
+</div>

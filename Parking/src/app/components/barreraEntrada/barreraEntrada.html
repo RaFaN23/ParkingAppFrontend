@@ -1,0 +1,135 @@
+
+<div class="pagina">
+
+  <div class="pagina-cabecera">
+    <div>
+      <h1>Barrera de entrada</h1>
+      <p>Registra la matrícula del vehículo y el parking le asigna plaza automáticamente.</p>
+    </div>
+    <div class="acciones">
+      <span class="sello-vivo" role="status">
+        <span class="punto" aria-hidden="true"></span>
+        @if (actualizado(); as hora) {
+          Actualizado {{ hora.toLocaleTimeString('es-ES') }}
+        } @else {
+          Conectando...
+        }
+      </span>
+    </div>
+  </div>
+
+  @if (errorDatos()) { <div class="aviso-error">{{ errorDatos() }}</div> }
+
+  <div class="rejilla-kpi">
+    <div class="kpi">
+      <span class="kpi-etiqueta">Plazas libres</span>
+      <span class="kpi-valor">{{ totalLibres() }}</span>
+      <span class="kpi-detalle">En todas las plantas</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">Dentro ahora</span>
+      <span class="kpi-valor">{{ totalDentro() }}</span>
+      <span class="kpi-detalle">Tickets en estancia</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">Entradas de hoy</span>
+      <span class="kpi-valor">{{ entradasHoy() }}</span>
+      <span class="kpi-detalle">Desde las 00:00</span>
+    </div>
+  </div>
+
+  <div class="rejilla-2">
+
+    <!-- ===== Registrar entrada ===== -->
+    <div class="tarjeta">
+      <div class="tarjeta-cabecera">
+        <h2>Nueva entrada</h2>
+      </div>
+
+      @if (ultimoTicket(); as t) {
+        <div class="ticket-emitido" role="status">
+          <span class="ticket-etiqueta">Ticket {{ numeroTicket(t.id) }} emitido · {{ t.matricula }}</span>
+          <div class="ticket-plaza">
+            <span class="plaza-numero">{{ t.numeroPlaza }}</span>
+            <span class="plaza-detalle">
+              Plaza {{ t.numeroPlaza }} · planta {{ t.planta }}<br />
+              {{ etiquetaTipo(t.tipoPlaza) }}
+            </span>
+          </div>
+          <small>Indica al conductor su plaza y levanta la barrera.</small>
+        </div>
+      }
+
+      <form (ngSubmit)="registrar()" novalidate>
+
+        @if (errorForm()) { <div class="aviso-error" role="alert">{{ errorForm() }}</div> }
+
+        <div class="campo">
+          <label for="bar-matricula">Matrícula</label>
+          <input id="bar-matricula" name="matricula" class="entrada-matricula"
+                 [ngModel]="matricula()" (ngModelChange)="escribirMatricula($event)"
+                 placeholder="1234BCD" maxlength="9" autocomplete="off" autofocus
+                 [attr.aria-invalid]="matricula() && !matriculaOk()" />
+          <small>4 números y 3 consonantes. Sin espacios ni guiones.</small>
+        </div>
+
+        <fieldset class="tipos">
+          <legend>Tipo de plaza</legend>
+          @for (tipo of tipos; track tipo) {
+            <button type="button" class="tipo"
+                    [class.elegido]="tipoPlaza() === tipo"
+                    [class.agotado]="libresDeTipo(tipo) === 0"
+                    [attr.aria-pressed]="tipoPlaza() === tipo"
+                    (click)="elegirTipo(tipo)">
+              <span class="tipo-simbolo" aria-hidden="true">{{ simbolo(tipo) }}</span>
+              <span class="tipo-nombre">{{ etiquetaTipo(tipo) }}</span>
+              <span class="tipo-libres">
+                @if (libresDeTipo(tipo) === 0) { Completo } @else { {{ libresDeTipo(tipo) }} {{ libresDeTipo(tipo) === 1 ? 'libre' : 'libres' }} }
+              </span>
+            </button>
+          }
+        </fieldset>
+
+        <button type="submit" class="boton boton-primario boton-ancho"
+                [disabled]="enviando() || !matriculaOk() || !hayHueco()">
+          <app-icono nombre="entrada" [tamano]="16" />
+          {{ enviando() ? 'Registrando...' : 'Registrar entrada y abrir barrera' }}
+        </button>
+      </form>
+    </div>
+
+    <!-- ===== Vehículos dentro ===== -->
+    <div class="tarjeta">
+      <div class="tarjeta-cabecera">
+        <h2>Vehículos dentro</h2>
+        <span>{{ totalDentro() }} en total</span>
+      </div>
+
+      @if (cargando()) {
+        <p class="aviso">Cargando...</p>
+      } @else if (dentro().length === 0) {
+        <p class="aviso">No hay vehículos en el parking.</p>
+      } @else {
+        <ul class="dentro">
+          @for (t of dentro(); track t.id) {
+            <li>
+              <div>
+                <strong class="dentro-matricula">{{ t.matricula }}</strong>
+                <small>Plaza {{ t.numeroPlaza }} · entró {{ fechaHora(t.horaEntrada) }}</small>
+              </div>
+              <div class="dentro-derecha">
+                <span class="insignia insignia-ambar">{{ tiempoDentro(t) }}</span>
+                <a class="enlace" routerLink="/operador/cajero" [queryParams]="{ matricula: t.matricula }">Cobrar</a>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (totalDentro() > dentro().length) {
+          <a class="enlace ver-todos" routerLink="/operador/tickets">Ver los {{ totalDentro() }} tickets</a>
+        }
+      }
+    </div>
+
+  </div>
+
+</div>

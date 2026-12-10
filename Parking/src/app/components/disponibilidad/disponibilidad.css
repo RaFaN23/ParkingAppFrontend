@@ -1,0 +1,83 @@
+
+.sello-vivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--texto-suave);
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+.sello-vivo .punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--verde);
+  animation: latido 2s ease-in-out infinite;
+}
+@keyframes latido {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sello-vivo .punto { animation: none; }
+}
+
+/* Filtro por tipo dentro de la cabecera de la tarjeta */
+.filtro { display: flex; align-items: center; gap: 8px; }
+.filtro label { color: var(--texto-suave); font-size: 13px; }
+.filtro select {
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: var(--texto);
+}
+
+/* Plantas */
+.plantas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.planta {
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: #fff;
+}
+.planta header { display: flex; justify-content: space-between; align-items: baseline; }
+.planta h3 { font-size: 16px; font-weight: 600; margin: 0; }
+.planta header strong { font-size: 28px; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.planta header small { font-size: 12px; font-weight: 400; color: var(--texto-suave); letter-spacing: 0; }
+.planta.completa header strong { color: var(--rojo); }
+
+.barra { height: 8px; background: var(--gris-claro); border-radius: 99px; margin: 10px 0 14px; overflow: hidden; }
+.barra span { display: block; height: 100%; background: var(--verde); border-radius: 99px; transition: width .4s ease; }
+
+.planta ul { list-style: none; margin: 0; padding: 0; }
+.planta li { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 14px; }
+.planta .simbolo { width: 22px; text-align: center; }
+.planta .nombre { flex: 1; color: var(--texto-suave); }
+.planta .cuenta { font-weight: 700; font-variant-numeric: tabular-nums; }
+.planta .cuenta.cero { color: var(--rojo); }
+
+/* Tarifa */
+.datos { margin: 0 0 22px; }
+.datos div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid #edf1ef;
+  font-size: 14.5px;
+}
+.datos dt { color: var(--texto-suave); }
+.datos dd { margin: 0; font-weight: 600; }
+.subtitulo { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
+.ejemplos td { padding: 12px 4px; }
+.nota { display: block; color: var(--texto-suave); font-size: 12.5px; line-height: 1.5; margin-top: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .barra span { transition: none; }
+}

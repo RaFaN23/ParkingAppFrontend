@@ -41,6 +41,12 @@ export class AuthServicio {
 
   esAdmin = computed(() => this.usuario()?.rol === 'ADMIN');
 
+  // Pantalla a la que va cada rol al entrar. null = rol que la aplicación no conoce.
+  rutaInicio = computed<string | null>(() => {
+    const rutas: Record<string, string> = { ADMIN: '/', OPERADOR: '/operador', ABONADO: '/abonado' };
+    return rutas[this.usuario()?.rol ?? ''] ?? null;
+  });
+
   // recordar = true guarda el token en localStorage (sigue al cerrar el navegador);
   // recordar = false lo guarda en sessionStorage (se borra al cerrar la pestaña)
   login(datos: PeticionLogin, recordar = true): Observable<RespuestaLogin> {

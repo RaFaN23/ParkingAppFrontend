@@ -18,3 +18,6 @@ export interface RespuestaPlazas {
   totalElements: number;
   totalPages: number;
 }
+
+// Tipos de plaza que acepta el backend, en el orden en que se muestran
+export const TIPOS_PLAZA = ['normal', 'movilidad reducida', 'cargador electrico'];

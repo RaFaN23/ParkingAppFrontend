@@ -83,6 +83,12 @@ export function etiquetaTipoPlaza(tipo: string): string {
   return etiquetas[tipo] ?? tipo;
 }
 
+export function simboloTipoPlaza(tipo: string): string {
+  if (tipo === 'movilidad reducida') { return '♿'; }
+  if (tipo === 'cargador electrico') { return '⚡'; }
+  return 'P';
+}
+
 export function capitalizar(texto: string): string {
   return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
 }

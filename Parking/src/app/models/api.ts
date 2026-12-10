@@ -20,8 +20,11 @@ export interface TicketListado {
   numeroPlaza: number;
 }
 
+// Promoción aplicada a un ticket (descuentoDTO del backend)
 export interface DescuentoAplicado {
-  [campo: string]: unknown;
+  nombrePromocion: string;
+  tipoPromocion: string;
+  minutosAplicados: number;
 }
 
 export interface TicketDetalle {
@@ -69,6 +72,8 @@ export interface PagoTicketRespuesta {
   importeDescuento: number;
   importe: number;
   numeroPlaza: number;
+  /** true si el vehículo tenía un abono vigente: en ese caso no se cobra nada. */
+  abonado?: boolean;
 }
 
 export interface Tarifa {

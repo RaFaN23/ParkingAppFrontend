@@ -1,0 +1,179 @@
+
+<div class="pagina">
+
+  <div class="pagina-cabecera">
+    <div>
+      <h1>Cajero</h1>
+      <p>Consulta el importe en curso, aplica promociones y cobra al salir. Libera la plaza automáticamente.</p>
+    </div>
+    <div class="acciones">
+      @if (seguida()) {
+        <span class="sello-vivo" [class.sin-conexion]="sinConexion()" role="status">
+          <span class="punto" aria-hidden="true"></span>
+          @if (sinConexion()) {
+            Sin conexión · reintentando
+          } @else if (actualizado(); as hora) {
+            En directo · {{ hora.toLocaleTimeString('es-ES') }}
+          }
+        </span>
+      }
+    </div>
+  </div>
+
+  <div class="rejilla-2">
+
+    <div class="columna">
+
+      <!-- ===== Buscar vehículo ===== -->
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera"><h2>Vehículo</h2></div>
+
+        <form class="buscar" (ngSubmit)="consultar()" novalidate>
+          <div class="campo">
+            <label for="caj-matricula">Matrícula</label>
+            <input id="caj-matricula" name="matricula" class="entrada-matricula"
+                   [ngModel]="matricula()" (ngModelChange)="escribirMatricula($event)"
+                   placeholder="1234BCD" maxlength="9" autocomplete="off" />
+          </div>
+          <button type="submit" class="boton boton-primario" [disabled]="consultando() || !matricula()">
+            <app-icono nombre="buscar" [tamano]="16" />
+            {{ consultando() ? 'Consultando...' : 'Consultar' }}
+          </button>
+        </form>
+
+        @if (error()) { <div class="aviso-error" role="alert">{{ error() }}</div> }
+      </div>
+
+      <!-- ===== Cobro registrado ===== -->
+      @if (pago(); as p) {
+        <div class="tarjeta recibo">
+          <div class="aviso-ok" role="status">
+            Cobro registrado · ticket {{ numeroTicket(p.id) }} · {{ p.matricula }}
+          </div>
+          <div class="recibo-importe">
+            <span>{{ p.abonado ? 'Abonado vigente: sin cargo' : 'Importe cobrado' }}</span>
+            <strong>{{ euros(p.importe) }}</strong>
+          </div>
+          <dl class="datos">
+            <div><dt>Entrada</dt><dd>{{ fechaHora(p.horaEntrada) }}</dd></div>
+            <div><dt>Salida</dt><dd>{{ fechaHora(p.horaSalida) }}</dd></div>
+            <div><dt>Estancia</dt><dd>{{ tiempo(p.minutos) }}</dd></div>
+            <div><dt>Plaza liberada</dt><dd>{{ p.numeroPlaza }}</dd></div>
+            @if (p.descuento > 0) {
+              <div><dt>Promociones</dt><dd>{{ p.descuento }} min · {{ euros(p.importeDescuento) }}</dd></div>
+            }
+          </dl>
+          <button type="button" class="boton boton-primario boton-ancho" (click)="nuevoCobro()">Nuevo cobro</button>
+        </div>
+      }
+
+      <!-- ===== Ticket abierto: importe en curso ===== -->
+      @if (ticket(); as t) {
+        @if (importe(); as i) {
+          <div class="tarjeta">
+            <div class="tarjeta-cabecera">
+              <h2>Ticket {{ numeroTicket(t.id) }}</h2>
+              <span>{{ t.matricula }} · plaza {{ t.numeroPlaza }} · planta {{ t.planta }}</span>
+            </div>
+
+            <div class="importe-en-curso">
+              <span class="etiqueta">Importe en curso</span>
+              <strong class="cifra">{{ euros(i.importe) }}</strong>
+              <span class="estancia">{{ tiempo(i.minutos) }} de estancia</span>
+            </div>
+
+            <dl class="datos">
+              <div><dt>Entrada</dt><dd>{{ fechaHora(t.horaEntrada) }}</dd></div>
+              <div><dt>Minutos de cortesía</dt><dd>{{ t.minCortesia }} min</dd></div>
+              <div><dt>Precio por minuto</dt><dd>{{ euros(t.precioPorMin) }}</dd></div>
+              @for (d of t.descuentos; track d.nombrePromocion) {
+                <div class="promo-aplicada">
+                  <dt>{{ d.nombrePromocion }}</dt><dd>−{{ d.minutosAplicados }} min</dd>
+                </div>
+              }
+              @if (minutosPromo() > 0) {
+                <div class="total-previsto">
+                  <dt>Total con promociones (estimado)</dt><dd>{{ euros(importeConPromos() ?? 0) }}</dd>
+                </div>
+              }
+            </dl>
+
+            @if (aviso()) { <div class="aviso-ok" role="status">{{ aviso() }}</div> }
+
+            <!-- Promociones -->
+            <form class="promo" (ngSubmit)="aplicarPromocion()">
+              <div class="campo">
+                <label for="caj-promo">Aplicar una promoción</label>
+                <select id="caj-promo" name="promo" [(ngModel)]="idPromocion"
+                        [disabled]="promosDisponibles().length === 0">
+                  <option [ngValue]="null">
+                    {{ promosDisponibles().length === 0 ? 'No hay promociones disponibles' : 'Elige una promoción' }}
+                  </option>
+                  @for (p of promosDisponibles(); track p.id) {
+                    <option [ngValue]="p.id">{{ p.nombre }} · {{ p.minDescuento }} min</option>
+                  }
+                </select>
+                <small>Máximo 180 minutos de descuento por ticket.</small>
+              </div>
+              <button type="submit" class="boton boton-secundario"
+                      [disabled]="aplicando() || idPromocion() === null">
+                {{ aplicando() ? 'Aplicando...' : 'Aplicar' }}
+              </button>
+            </form>
+
+            <!-- Cobro: dos pasos para evitar cobros por error -->
+            <div class="cobro">
+              @if (!confirmando()) {
+                <button type="button" class="boton boton-primario boton-ancho boton-cobrar" (click)="pedirConfirmacion()">
+                  Cobrar {{ euros(totalPrevisto()) }}
+                </button>
+              } @else {
+                <p class="confirmar-texto" role="alert">
+                  Vas a cobrar <strong>{{ euros(totalPrevisto()) }}</strong> a <strong>{{ t.matricula }}</strong>
+                  y a liberar la plaza {{ t.numeroPlaza }}.
+                </p>
+                <div class="confirmar-botones">
+                  <button type="button" class="boton boton-secundario" (click)="cancelarCobro()" [disabled]="cobrando()">Cancelar</button>
+                  <button type="button" class="boton boton-primario" (click)="cobrar()" [disabled]="cobrando()">
+                    {{ cobrando() ? 'Cobrando...' : 'Confirmar cobro' }}
+                  </button>
+                </div>
+              }
+              <small class="nota">
+                El importe definitivo lo calcula el servidor en el momento de cobrar. Si el vehículo tiene un
+                abono vigente, no se cobra nada.
+              </small>
+            </div>
+          </div>
+        }
+      }
+
+    </div>
+
+    <!-- ===== Vehículos dentro ===== -->
+    <div class="tarjeta">
+      <div class="tarjeta-cabecera">
+        <h2>En el parking</h2>
+        <span>{{ totalPendientes() }} vehículos</span>
+      </div>
+
+      @if (pendientes().length === 0) {
+        <p class="aviso">No hay vehículos dentro.</p>
+      } @else {
+        <ul class="dentro">
+          @for (v of pendientes(); track v.id) {
+            <li>
+              <div>
+                <strong class="dentro-matricula">{{ v.matricula }}</strong>
+                <small>Plaza {{ v.numeroPlaza }} · {{ tiempoDentro(v) }}</small>
+              </div>
+              <button type="button" class="enlace" (click)="consultar(v.matricula)">Seleccionar</button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+  </div>
+
+</div>

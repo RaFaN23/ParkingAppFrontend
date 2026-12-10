@@ -1,11 +1,13 @@
 
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 
 import { PlazaServicio } from '../../services/plazaServicio';
 import { Plaza } from '../../models/plaza';
 import { etiquetaTipoPlaza } from '../../util/formato';
 import { mensajeError } from '../../util/errores';
+import { sondeo } from '../../util/sondeo';
 import { Icono } from '../compartido/icono';
 
 @Component({
@@ -18,6 +20,10 @@ import { Icono } from '../compartido/icono';
 export class MapaPlazas implements OnInit {
 
   private plazaServicio = inject(PlazaServicio);
+  private destruccion = inject(DestroyRef);
+
+  // Cada cuántos milisegundos se refresca el mapa solo
+  private readonly periodoRefresco = 15000;
 
   readonly etiquetaTipo = etiquetaTipoPlaza;
 
@@ -48,6 +54,12 @@ export class MapaPlazas implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+
+    // El mapa se actualiza solo: entradas y cobros cambian el estado de las plazas sin que nadie pulse nada.
+    // Es un refresco silencioso (sin pantalla de carga) que respeta la planta y la plaza seleccionadas.
+    sondeo(this.periodoRefresco, () => this.plazaServicio.obtenerPlazas(), { inmediato: false })
+      .pipe(takeUntilDestroyed(this.destruccion))
+      .subscribe(respuesta => this.plazas.set(respuesta.content));
   }
 
   cargar(): void {

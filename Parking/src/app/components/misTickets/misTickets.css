@@ -1,0 +1,50 @@
+
+.sello-vivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--texto-suave);
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+.sello-vivo .punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--verde);
+  animation: latido 2s ease-in-out infinite;
+}
+@keyframes latido {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sello-vivo .punto { animation: none; }
+}
+
+/* Banner del ticket en curso */
+.en-curso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  background: var(--verde-claro);
+  border: 1px solid var(--verde-suave);
+  border-radius: 16px;
+  padding: 18px 24px;
+  margin-bottom: 20px;
+}
+.en-curso > div { display: flex; flex-direction: column; gap: 2px; }
+.en-curso-etiqueta { font-size: 13px; color: var(--verde); font-weight: 600; }
+.en-curso-matricula { font-size: 26px; letter-spacing: 2px; }
+.en-curso-detalle { font-size: 13.5px; color: var(--texto-suave); }
+.en-curso-tiempo { align-items: flex-end; margin-left: auto; }
+.en-curso-tiempo span { font-size: 13px; color: var(--texto-suave); }
+.en-curso-tiempo strong { font-size: 28px; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+
+/* La tabla tiene 8 columnas: en pantallas estrechas se desplaza en horizontal en vez de romper la página */
+.tarjeta { overflow-x: auto; }

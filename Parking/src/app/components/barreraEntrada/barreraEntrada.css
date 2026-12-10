@@ -1,0 +1,112 @@
+
+/* Indicador de que la pantalla se actualiza sola */
+.sello-vivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--texto-suave);
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+.sello-vivo .punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--verde);
+  animation: latido 2s ease-in-out infinite;
+}
+@keyframes latido {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sello-vivo .punto { animation: none; }
+}
+
+/* Matrícula grande: se lee de un vistazo desde la cabina */
+.entrada-matricula {
+  font-size: 28px !important;
+  font-weight: 700;
+  letter-spacing: 4px;
+  text-align: center;
+  text-transform: uppercase;
+  padding: 14px !important;
+}
+
+/* Selector de tipo de plaza */
+.tipos {
+  border: none;
+  padding: 0;
+  margin: 0 0 20px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.tipos legend { font-size: 13px; font-weight: 600; margin-bottom: 8px; padding: 0; }
+.tipo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 8px;
+  background: #fff;
+  border: 1.5px solid var(--borde);
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--texto);
+}
+.tipo:hover { border-color: var(--verde-medio); }
+.tipo.elegido { border-color: var(--verde); background: var(--verde-claro); }
+.tipo.agotado { opacity: .6; }
+.tipo.agotado .tipo-libres { color: var(--rojo); }
+.tipo-simbolo { font-size: 22px; line-height: 1.2; }
+.tipo-nombre { font-size: 14px; font-weight: 600; }
+.tipo-libres { font-size: 12px; color: var(--verde); }
+
+/* Ticket recién emitido */
+.ticket-emitido {
+  background: var(--verde-claro);
+  border: 1px solid var(--verde-suave);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+.ticket-etiqueta { font-size: 13px; color: var(--verde); font-weight: 600; }
+.ticket-plaza { display: flex; align-items: center; gap: 16px; margin: 10px 0; }
+.plaza-numero {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  min-width: 84px;
+  text-align: center;
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.plaza-detalle { font-size: 15px; line-height: 1.5; }
+.ticket-emitido small { color: var(--texto-suave); }
+
+/* Lista de vehículos dentro */
+.dentro { list-style: none; margin: 0; padding: 0; }
+.dentro li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #edf1ef;
+}
+.dentro li:last-child { border-bottom: none; }
+.dentro li > div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.dentro-matricula { font-size: 16px; letter-spacing: 1px; }
+.dentro small { color: var(--texto-suave); font-size: 12.5px; }
+.dentro-derecha { display: flex; align-items: center; gap: 14px; }
+.ver-todos { display: inline-block; margin-top: 14px; }
+
+@media (max-width: 560px) {
+  .tipos { grid-template-columns: 1fr; }
+}
