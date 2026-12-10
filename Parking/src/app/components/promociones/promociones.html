@@ -1,31 +1,65 @@
 <div class="pagina">
-  <div class="encabezado-pagina">
-    <h2>Promociones</h2>
-    <p>Consulta los descuentos disponibles que se pueden aplicar a los tickets.</p>
+
+  <div class="pagina-cabecera">
+    <div>
+      <h1>Promociones</h1>
+      <p>Descuentos disponibles para aplicar al cobrar un ticket.</p>
+    </div>
   </div>
 
-  <section class="panel">
-    <div class="cabecera-listado">
-      <h3>Catálogo de promociones</h3>
-      <button class="boton" type="button" (click)="cargar()" [disabled]="cargando">
-        <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
-      </button>
-    </div>
-    <p class="nota">El backend actual permite consultar las promociones y aplicarlas desde la operativa de tickets. Todavía no dispone de endpoints para crear, editar o eliminar promociones; por eso esta pantalla muestra el catálogo real sin ofrecer acciones que aún no existen.</p>
-    @if (cargando) { <p class="texto-secundario">Cargando promociones...</p> }
-    @if (error) { <p class="mensaje error">{{ error }}</p> }
-    @if (!cargando && !error && promociones.length === 0) { <p class="texto-secundario">No hay promociones registradas.</p> }
-    @if (promociones.length > 0) {
-      <div class="tabla-contenedor">
-        <table>
-          <thead><tr><th>ID</th><th>Nombre</th><th>Tipo</th><th>Minutos de descuento</th></tr></thead>
-          <tbody>
-            @for (promocion of promociones; track promocion.id) {
-              <tr><td>#{{ promocion.id }}</td><td>{{ promocion.nombre }}</td><td>{{ promocion.tipo }}</td><td>{{ promocion.minDescuento }} min</td></tr>
-            }
-          </tbody>
-        </table>
+  @if (error()) { <div class="aviso-error">{{ error() }}</div> }
+
+  @if (cargando()) {
+    <p class="aviso">Cargando promociones...</p>
+  } @else {
+
+    <div class="rejilla-kpi">
+      <div class="kpi">
+        <span class="kpi-etiqueta">Promociones</span>
+        <span class="kpi-valor">{{ todas().length }}</span>
+        <span class="kpi-detalle">Disponibles</span>
       </div>
-    }
-  </section>
+      <div class="kpi">
+        <span class="kpi-etiqueta">Tipos</span>
+        <span class="kpi-valor">{{ tipos().length }}</span>
+        <span class="kpi-detalle">Categorías distintas</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etiqueta">Mayor descuento</span>
+        <span class="kpi-valor">{{ duracion(mayor()) }}</span>
+        <span class="kpi-detalle">Media: {{ duracion(media()) }}</span>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <div class="tarjeta-cabecera">
+        <h2>Catálogo</h2>
+        <span>{{ visibles().length }} promociones</span>
+      </div>
+
+      <div class="pestanas">
+        <button type="button" [class.activa]="pestana() === ''" (click)="pestana.set('')">Todas</button>
+        @for (t of tipos(); track t) {
+          <button type="button" [class.activa]="pestana() === t" (click)="pestana.set(t)">
+            {{ capitalizar(t) }} ({{ cuantas(t) }})
+          </button>
+        }
+      </div>
+
+      @if (visibles().length === 0) {
+        <p class="aviso">No hay promociones.</p>
+      } @else {
+        <div class="promos">
+          @for (p of visibles(); track p.id) {
+            <div class="promo" [class]="'promo ' + color(p.tipo)">
+              <span [class]="'insignia insignia-' + color(p.tipo)" style="align-self:flex-start">{{ capitalizar(p.tipo) }}</span>
+              <h3>{{ p.nombre }}</h3>
+              <span class="descuento">{{ p.minDescuento }}<small> min gratis</small></span>
+              <p>Resta {{ duracion(p.minDescuento) }} al tiempo cobrable del ticket.</p>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
 </div>

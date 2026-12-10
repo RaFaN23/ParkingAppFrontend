@@ -3,18 +3,18 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
-import { PeticionLogin, RespuestaLogin, UsuarioSesion } from '../models/auth';
+import { PeticionLogin, PeticionRegistro, RespuestaLogin, UsuarioSesion } from '../models/auth';
+import { API } from '../models/api';
 
 const CLAVE_TOKEN = 'parking_token';
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class AuthServicio {
+
   private http = inject(HttpClient);
   private router = inject(Router);
-
-  private apiUrl = 'http://localhost:8080/api/v1/auth';
 
   private token = signal<string | null>(this.leerTokenGuardado());
 
@@ -32,25 +32,39 @@ export class AuthServicio {
       rol: contenido['rol'] ?? '',
       iniciales: nombre
         .split(' ')
-        .filter((parte) => parte.length > 0)
+        .filter(parte => parte.length > 0)
         .slice(0, 2)
-        .map((parte) => parte[0].toUpperCase())
-        .join(''),
+        .map(parte => parte[0].toUpperCase())
+        .join('')
     };
   });
 
-  login(datos: PeticionLogin): Observable<RespuestaLogin> {
-    return this.http.post<RespuestaLogin>(this.apiUrl + '/login', datos).pipe(
-      tap((respuesta) => {
-        localStorage.setItem(CLAVE_TOKEN, respuesta.token);
+  esAdmin = computed(() => this.usuario()?.rol === 'ADMIN');
+
+  // recordar = true guarda el token en localStorage (sigue al cerrar el navegador);
+  // recordar = false lo guarda en sessionStorage (se borra al cerrar la pestaña)
+  login(datos: PeticionLogin, recordar = true): Observable<RespuestaLogin> {
+    return this.http.post<RespuestaLogin>(API + '/auth/login', datos).pipe(
+      tap(respuesta => {
+        this.limpiarAlmacenes();
+        (recordar ? localStorage : sessionStorage).setItem(CLAVE_TOKEN, respuesta.token);
         this.token.set(respuesta.token);
-      }),
+      })
     );
   }
 
-  logout(): void {
-    localStorage.removeItem(CLAVE_TOKEN);
+  registrar(datos: PeticionRegistro): Observable<unknown> {
+    return this.http.post(API + '/auth/registro', datos);
+  }
+
+  // Borra la sesión sin cambiar de pantalla (lo usan los guards, que redirigen ellos mismos)
+  limpiarSesion(): void {
+    this.limpiarAlmacenes();
     this.token.set(null);
+  }
+
+  logout(): void {
+    this.limpiarSesion();
     this.router.navigate(['/login']);
   }
 
@@ -58,16 +72,21 @@ export class AuthServicio {
     return this.token();
   }
 
+  private limpiarAlmacenes(): void {
+    localStorage.removeItem(CLAVE_TOKEN);
+    sessionStorage.removeItem(CLAVE_TOKEN);
+  }
+
   // Al arrancar, si el token guardado ya ha caducado se descarta
   private leerTokenGuardado(): string | null {
-    const guardado = localStorage.getItem(CLAVE_TOKEN);
+    const guardado = localStorage.getItem(CLAVE_TOKEN) ?? sessionStorage.getItem(CLAVE_TOKEN);
     const contenido = this.decodificar(guardado);
     if (!guardado || !contenido) {
       return null;
     }
     const caducado = typeof contenido['exp'] === 'number' && contenido['exp'] * 1000 < Date.now();
     if (caducado) {
-      localStorage.removeItem(CLAVE_TOKEN);
+      this.limpiarAlmacenes();
       return null;
     }
     return guardado;
@@ -80,19 +99,10 @@ export class AuthServicio {
     }
     try {
       const central = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      const bytes = Uint8Array.from(atob(central), (caracter) => caracter.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(central), caracter => caracter.charCodeAt(0));
       return JSON.parse(new TextDecoder().decode(bytes));
     } catch {
       return null;
     }
-  }
-
-  registrar(datos: {
-    nombre: string;
-    email: string;
-    matricula: string;
-    password: string;
-  }): Observable<{ mensaje: string }> {
-    return this.http.post<{ mensaje: string }>(this.apiUrl + '/registro', datos);
   }
 }

@@ -1,50 +1,119 @@
 <div class="pagina">
-  <div class="encabezado-pagina">
-    <h2>Abonados</h2>
-    <p>Consulta los abonos y registra nuevas matrículas abonadas.</p>
-  </div>
 
-  <section class="panel">
-    <h3>Dar de alta un abono</h3>
-    <form class="fila-formulario" (ngSubmit)="crear()">
-      <div class="campo"><label for="matricula">Matrícula</label><input id="matricula" name="matricula" [(ngModel)]="matricula" maxlength="7" placeholder="1234BCD" required></div>
-      <div class="campo"><label for="fechaIni">Fecha de inicio</label><input id="fechaIni" name="fechaIni" type="date" [(ngModel)]="fechaIni" required></div>
-      <div class="campo"><label for="fechaFin">Fecha de fin</label><input id="fechaFin" name="fechaFin" type="date" [(ngModel)]="fechaFin" required></div>
-      <button class="boton" type="submit" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Crear abono' }}</button>
-    </form>
-    @if (mensaje) { <p class="mensaje">{{ mensaje }}</p> }
-    @if (error) { <p class="mensaje error">{{ error }}</p> }
-  </section>
-
-  <section class="panel">
-    <div class="cabecera-listado">
-      <h3>Abonados registrados</h3>
-      <button class="boton" type="button" (click)="cargar()" [disabled]="cargando">
-        <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+  <div class="pagina-cabecera">
+    <div>
+      <h1>Abonados</h1>
+      <p>Vehículos con abono y su periodo de validez.</p>
+    </div>
+    <div class="acciones">
+      <button type="button" class="boton boton-secundario" (click)="exportar()" [disabled]="filtradas().length === 0">
+        <app-icono nombre="descarga" [tamano]="16" /> Exportar
+      </button>
+      <button type="button" class="boton boton-primario" (click)="abrirModal()">
+        <app-icono nombre="mas" [tamano]="16" /> Nuevo abonado
       </button>
     </div>
-    @if (cargando) { <p class="texto-secundario">Cargando abonados...</p> }
-    @if (!cargando && abonados.length === 0 && !error) { <p class="texto-secundario">No hay abonados registrados.</p> }
-    @if (abonados.length > 0) {
-      <div class="tabla-contenedor">
-        <table>
-          <thead><tr><th>ID</th><th>Matrícula</th><th>Inicio</th><th>Fin</th><th>Estado actual</th></tr></thead>
-          <tbody>
-            @for (abonado of abonadosVisibles; track abonado.id) {
-              <tr><td>#{{ abonado.id }}</td><td>{{ abonado.matricula }}</td><td>{{ abonado.fechaIni }}</td><td>{{ abonado.fechaFin }}</td><td><span class="estado" [class.activo]="abonado.fechaFin >= hoy">{{ abonado.fechaFin >= hoy ? 'Vigente' : 'Caducado' }}</span></td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (totalPaginas > 1) {
-        <div class="paginacion">
-          <button class="boton" type="button" (click)="cambiarPagina(pagina - 1)" [disabled]="pagina === 1">Anterior</button>
-          @for (numero of paginas(); track numero) {
-            <button class="boton boton-pagina" type="button" (click)="cambiarPagina(numero)" [class.pagina-actual]="pagina === numero">{{ numero }}</button>
+  </div>
+
+  @if (aviso()) { <div class="aviso-ok">{{ aviso() }}</div> }
+  @if (error()) { <div class="aviso-error">{{ error() }}</div> }
+
+  <div class="rejilla-kpi">
+    <div class="kpi">
+      <span class="kpi-etiqueta">Total abonados</span>
+      <span class="kpi-valor">{{ todos().length }}</span>
+      <span class="kpi-detalle">Registrados</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">En vigor</span>
+      <span class="kpi-valor">{{ nActivos() + nPorVencer() }}</span>
+      <span class="kpi-detalle">Abonos activos hoy</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">Vencen en 30 días</span>
+      <span class="kpi-valor">{{ nPorVencer() }}</span>
+      <span class="kpi-detalle">Conviene avisarles</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">Vencidos</span>
+      <span class="kpi-valor">{{ nVencidos() }}</span>
+      <span class="kpi-detalle">Sin abono en vigor</span>
+    </div>
+  </div>
+
+  <div class="tarjeta">
+    <div class="tarjeta-cabecera">
+      <h2>Listado de abonados</h2>
+      <span>{{ filtradas().length }} abonados</span>
+    </div>
+
+    <div class="pestanas">
+      <button type="button" [class.activa]="pestana() === ''" (click)="elegirPestana('')">Todos</button>
+      <button type="button" [class.activa]="pestana() === 'activo'" (click)="elegirPestana('activo')">Activos</button>
+      <button type="button" [class.activa]="pestana() === 'porVencer'" (click)="elegirPestana('porVencer')">Por vencer</button>
+      <button type="button" [class.activa]="pestana() === 'vencido'" (click)="elegirPestana('vencido')">Vencidos</button>
+    </div>
+
+    <div class="barra-filtros">
+      <input type="search" placeholder="Buscar por matrícula o titular"
+             [ngModel]="busqueda()" (ngModelChange)="buscar($event)" />
+    </div>
+
+    @if (cargando()) {
+      <p class="aviso">Cargando abonados...</p>
+    } @else if (visibles().length === 0) {
+      <p class="aviso">No hay abonados con estos filtros.</p>
+    } @else {
+      <table class="tabla">
+        <thead>
+          <tr><th>Matrícula</th><th>Titulares</th><th>Inicio</th><th>Fin</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          @for (f of visibles(); track f.id) {
+            <tr>
+              <td class="matricula">{{ f.matricula }}</td>
+              <td>{{ f.titulares.length ? f.titulares.join(', ') : '—' }}</td>
+              <td>{{ fechaCorta(f.fechaIni) }}</td>
+              <td>
+                {{ fechaCorta(f.fechaFin) }}
+                @if (f.estado === 'porVencer') { <small style="color:var(--ambar)"> · {{ f.diasRestantes }} d</small> }
+              </td>
+              <td><span [class]="'insignia ' + clase(f.estado)">{{ etiqueta(f.estado) }}</span></td>
+            </tr>
           }
-          <button class="boton" type="button" (click)="cambiarPagina(pagina + 1)" [disabled]="pagina === totalPaginas">Siguiente</button>
-        </div>
-      }
+        </tbody>
+      </table>
+
+      <app-paginacion [pagina]="pagina()" [tamano]="tamano" [total]="filtradas().length"
+                      etiqueta="abonados" (cambiar)="pagina.set($event)" />
     }
-  </section>
+  </div>
+
+  <app-modal [abierto]="modalAbierto()" titulo="Nuevo abonado" (cerrar)="modalAbierto.set(false)">
+    <form (ngSubmit)="guardar()">
+      @if (errorModal()) { <div class="aviso-error">{{ errorModal() }}</div> }
+
+      <div class="campo">
+        <label for="matricula">Matrícula</label>
+        <input id="matricula" name="matricula" type="text" maxlength="7" placeholder="1234BCD" autocomplete="off"
+               [ngModel]="matricula()" (ngModelChange)="matricula.set($event)" />
+        <small>4 números y 3 consonantes.</small>
+      </div>
+      <div class="fila-campos">
+        <div class="campo">
+          <label for="ini">Inicio</label>
+          <input id="ini" name="ini" type="date" [ngModel]="fechaIni()" (ngModelChange)="fechaIni.set($event)" />
+        </div>
+        <div class="campo">
+          <label for="fin">Fin</label>
+          <input id="fin" name="fin" type="date" [ngModel]="fechaFin()" (ngModelChange)="fechaFin.set($event)" />
+        </div>
+      </div>
+
+      <button type="submit" class="boton boton-primario boton-ancho" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando...' : 'Crear abonado' }}
+      </button>
+    </form>
+  </app-modal>
+
 </div>

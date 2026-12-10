@@ -3,68 +3,27 @@
 
   <div class="logo">
     <div class="logo-icono">P</div>
-
-    <div class="logo-texto">
-      <h2>ParkControl</h2>
-      <span>GESTIÓN DE PARKING</span>
-    </div>
+    <h2>ParkControl</h2>
   </div>
 
-  <div class="separador"></div>
+  <div class="espacio">
+    <span>ESPACIO DE TRABAJO</span>
+    <strong>Parking Centro</strong>
+  </div>
 
   <nav class="menu">
+    @for (grupo of grupos; track grupo.titulo) {
+      <span class="menu-titulo">{{ grupo.titulo }}</span>
 
-    <span class="menu-titulo">GENERAL</span>
-
-    <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">
-      <i class="pi pi-th-large"></i>
-      <span>Panel principal</span>
-    </a>
-
-    <a routerLink="/mapa" routerLinkActive="activo">
-      <i class="pi pi-map"></i>
-      <span>Mapa de plazas</span>
-    </a>
-
-    <span class="menu-titulo">OPERACIONES</span>
-
-    <a routerLink="/tickets" routerLinkActive="activo">
-      <i class="pi pi-ticket"></i>
-      <span>Tickets</span>
-    </a>
-
-    <a routerLink="/entradas" routerLinkActive="activo">
-      <i class="pi pi-sign-in"></i>
-      <span>Entradas</span>
-    </a>
-
-    <a routerLink="/salidas" routerLinkActive="activo">
-      <i class="pi pi-sign-out"></i>
-      <span>Salidas</span>
-    </a>
-
-    <span class="menu-titulo">GESTIÓN</span>
-
-    <a routerLink="/tarifas" routerLinkActive="activo">
-      <i class="pi pi-euro"></i>
-      <span>Tarifas</span>
-    </a>
-
-    <a routerLink="/promociones" routerLinkActive="activo">
-      <i class="pi pi-tag"></i>
-      <span>Promociones</span>
-    </a>
-
-    <a routerLink="/abonados" routerLinkActive="activo">
-      <i class="pi pi-users"></i>
-      <span>Abonados</span>
-    </a>
-
-    <a routerLink="/informes" routerLinkActive="activo">
-      <i class="pi pi-chart-bar"></i>
-      <span>Informes</span>
-    </a>
-
+      @for (enlace of grupo.enlaces; track enlace.ruta) {
+        <a [routerLink]="enlace.ruta"
+           routerLinkActive="activo"
+           [routerLinkActiveOptions]="{ exact: enlace.ruta === '/' }">
+          <app-icono [nombre]="enlace.icono" [tamano]="20" />
+          <span>{{ enlace.texto }}</span>
+        </a>
+      }
+    }
   </nav>
 
 </aside>

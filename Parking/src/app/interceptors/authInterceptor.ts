@@ -3,8 +3,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { AuthServicio } from '../services/authServicio';
-
-const URL_API = 'http://localhost:8080/api/';
+import { API } from '../models/api';
 
 export const authInterceptor: HttpInterceptorFn = (peticion, siguiente) => {
 
@@ -12,7 +11,7 @@ export const authInterceptor: HttpInterceptorFn = (peticion, siguiente) => {
   const token = auth.obtenerToken();
 
   const llevaToken = token !== null
-    && peticion.url.startsWith(URL_API)
+    && peticion.url.startsWith(API + '/')
     && !peticion.url.includes('/auth/');
 
   const peticionFinal = llevaToken

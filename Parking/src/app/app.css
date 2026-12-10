@@ -3,35 +3,3 @@
   display: block;
   min-height: 100vh;
 }
-
-.aplicacion {
-  display: flex;
-  min-height: 100vh;
-  width: 100%;
-  background-color: #f5f7f6;
-}
-
-.contenido {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.contenido-principal {
-  flex: 1;
-  min-height: 0;
-  padding: 25px;
-  overflow-y: auto;
-  box-sizing: border-box;
-}
-
-@media (max-width: 768px) {
-  .aplicacion {
-    flex-direction: column;
-  }
-
-  .contenido-principal {
-    padding: 15px;
-  }
-}

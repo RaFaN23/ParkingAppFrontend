@@ -1,51 +1,115 @@
 <div class="pagina">
-  <div class="encabezado-pagina encabezado-con-acciones">
+
+  <div class="pagina-cabecera">
     <div>
-      <h2>Informes</h2>
-      <p>Resumen de recaudación y ocupación a partir de los datos del parking.</p>
+      <h1>Informes</h1>
+      <p>Recaudación y ocupación del parking.</p>
     </div>
-    <button class="boton" type="button" (click)="cargar()" [disabled]="cargando">
-      <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
-    </button>
+    <div class="acciones">
+      <div class="filtros-fecha">
+        <input type="date" aria-label="Desde" [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
+        <span>→</span>
+        <input type="date" aria-label="Hasta" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
+        <button type="button" class="boton boton-secundario" (click)="cargar()">
+          <app-icono nombre="refrescar" [tamano]="16" /> Actualizar
+        </button>
+        <button type="button" class="boton boton-primario" (click)="exportar()" [disabled]="dias().length === 0">
+          <app-icono nombre="descarga" [tamano]="16" /> Exportar CSV
+        </button>
+      </div>
+    </div>
   </div>
 
-  @if (cargando) { <section class="panel"><p class="texto-secundario">Generando informes...</p></section> }
-  @if (error) { <div class="mensaje error">{{ error }} <button class="boton" type="button" (click)="cargar()">Volver a intentar</button></div> }
+  @if (error()) { <div class="aviso-error">{{ error() }}</div> }
 
-  @if (!cargando) {
-    <div class="tarjetas-resumen">
-      <div class="tarjeta-resumen"><span>Recaudación acumulada mostrada</span><strong>{{ totalRecaudado | number:'1.2-2' }} €</strong></div>
-      <div class="tarjeta-resumen"><span>Tickets cobrados</span><strong>{{ totalTickets }}</strong></div>
-      <div class="tarjeta-resumen"><span>Plantas informadas</span><strong>{{ ocupacion.length }}</strong></div>
+  @if (cargando()) {
+    <p class="aviso">Cargando informe...</p>
+  } @else {
+
+    <div class="rejilla-kpi">
+      <div class="kpi">
+        <span class="kpi-etiqueta">Ingresos del periodo</span>
+        <span class="kpi-valor">{{ euros(ingresos()) }}</span>
+        <span class="kpi-detalle">{{ fechaCorta(desde()) }} – {{ fechaCorta(hasta()) }}</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etiqueta">Tickets cobrados</span>
+        <span class="kpi-valor">{{ tickets() }}</span>
+        <span class="kpi-detalle">{{ dias().length }} días con actividad</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etiqueta">Ticket medio</span>
+        <span class="kpi-valor">{{ euros(ticketMedio()) }}</span>
+        <span class="kpi-detalle">Por vehículo</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etiqueta">Ocupación actual</span>
+        <span class="kpi-valor">{{ ocupacionGlobal() }}%</span>
+        <span class="kpi-detalle">{{ plazasOcupadas() }} de {{ plazasTotales() }} plazas</span>
+      </div>
     </div>
 
-    <section class="panel">
-      <h3>Ocupación por planta</h3>
-      @if (ocupacion.length === 0) { <p class="texto-secundario">No hay datos de ocupación.</p> }
-      <div class="tabla-contenedor">
-        <table>
-          <thead><tr><th>Planta</th><th>Total plazas</th><th>Ocupadas</th><th>Ocupación</th><th>Estancia media</th></tr></thead>
+    <div class="rejilla-2">
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+          <h2>Recaudación diaria</h2>
+          <span>Máximo: {{ euros(maximo() === 1 && dias().length === 0 ? 0 : maximo()) }}</span>
+        </div>
+        @if (dias().length === 0) {
+          <p class="aviso">No hay cobros en este periodo.</p>
+        } @else {
+          <div class="grafico">
+            @for (d of dias(); track d.dia) {
+              <div class="columna" [title]="fechaCorta(d.dia) + ' · ' + euros(d.recaudacion) + ' · ' + d.numTickets + ' tickets'">
+                <div class="barra" [style.height.%]="alturaBarra(d)"></div>
+              </div>
+            }
+          </div>
+          <div class="barras-ejes">
+            <span>{{ fechaCorta(dias()[0].dia) }}</span>
+            <span>{{ fechaCorta(dias()[dias().length - 1].dia) }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera"><h2>Ocupación por planta</h2></div>
+        @for (p of plantas(); track p.planta) {
+          <div class="planta">
+            <div class="linea">
+              <strong>Planta {{ p.planta }}</strong>
+              <span>{{ p.plazasOcupadas }}/{{ p.totalPlazas }} · {{ p.porcentajeOcupacion }}%</span>
+            </div>
+            <div class="pista"><div class="relleno" [style.width.%]="p.porcentajeOcupacion"></div></div>
+            @if (p.estanciaMedia !== null) {
+              <small>Estancia media: {{ duracion(Math.round(p.estanciaMedia)) }}</small>
+            }
+          </div>
+        } @empty {
+          <p class="aviso">Sin datos de ocupación.</p>
+        }
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <div class="tarjeta-cabecera"><h2>Resumen semanal</h2><span>Semanas desde el lunes</span></div>
+      @if (semanas().length === 0) {
+        <p class="aviso">No hay datos.</p>
+      } @else {
+        <table class="tabla">
+          <thead><tr><th>Semana del</th><th>Tickets</th><th>Recaudación</th><th class="derecha">Media por ticket</th></tr></thead>
           <tbody>
-            @for (dato of ocupacion; track dato.planta) {
-              <tr><td>{{ dato.planta }}</td><td>{{ dato.totalPlazas }}</td><td>{{ dato.plazasOcupadas }}</td><td>{{ dato.porcentajeOcupacion | number:'1.1-1' }} %</td><td>{{ dato.estanciaMedia | number:'1.0-0' }} min</td></tr>
+            @for (s of semanas(); track s.inicio) {
+              <tr>
+                <td class="matricula">{{ fechaCorta(s.inicio) }}</td>
+                <td>{{ s.tickets }}</td>
+                <td>{{ euros(s.total) }}</td>
+                <td class="derecha">{{ euros(s.tickets ? s.total / s.tickets : 0) }}</td>
+              </tr>
             }
           </tbody>
         </table>
-      </div>
-    </section>
-
-    <section class="panel">
-      <h3>Recaudación por día</h3>
-      @if (recaudacion.length === 0) { <p class="texto-secundario">Todavía no hay tickets cobrados en el periodo consultado.</p> }
-      @for (dia of recaudacion; track dia.dia) {
-        <div style="display:grid;grid-template-columns:110px minmax(100px,1fr) 100px;gap:12px;align-items:center;margin:14px 0;font-size:13px">
-          <span>{{ dia.dia }}</span>
-          <div style="height:12px;background:#edf2ee;border-radius:20px;overflow:hidden">
-            <div style="height:100%;background:#39775a;border-radius:20px" [style.width.%]="anchoBarra(dia.recaudacion)"></div>
-          </div>
-          <strong style="text-align:right;color:#244b36">{{ dia.recaudacion | number:'1.2-2' }} €</strong>
-        </div>
       }
-    </section>
+    </div>
   }
 </div>

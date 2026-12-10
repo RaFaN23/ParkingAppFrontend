@@ -1,30 +1,75 @@
+
 import { Routes } from '@angular/router';
-import { Dashboard } from './components/dashboard/dashboard';
-import { MapaPlazas } from './components/mapaPlazas/mapaPlazas';
-import { Login } from './components/login/login';
-import { Registro } from './components/registro/registro';
+
 import { adminGuard } from './guards/adminGuard';
-import { Tickets } from './components/tickets/tickets';
-import { Entradas } from './components/entradas/entradas';
-import { Salidas } from './components/salidas/salidas';
-import { Tarifas } from './components/tarifas/tarifas';
-import { Promociones } from './components/promociones/promociones';
-import { Abonados } from './components/abonados/abonados';
-import { Informes } from './components/informes/informes';
 
+// Todas las pantallas del panel cuelgan de Shell y solo las ve un ADMIN.
+// Cada pantalla se carga cuando se visita (loadComponent), así la primera carga pesa menos.
 export const routes: Routes = [
-  { path: 'login', component: Login },
-  { path: 'registro', component: Registro },
 
-  { path: '', component: Dashboard, canActivate: [adminGuard] },
-  { path: 'mapa', component: MapaPlazas, canActivate: [adminGuard] },
-  { path: 'tickets', component: Tickets, canActivate: [adminGuard] },
-  { path: 'entradas', component: Entradas, canActivate: [adminGuard] },
-  { path: 'salidas', component: Salidas, canActivate: [adminGuard] },
-  { path: 'tarifas', component: Tarifas, canActivate: [adminGuard] },
-  { path: 'promociones', component: Promociones, canActivate: [adminGuard] },
-  { path: 'abonados', component: Abonados, canActivate: [adminGuard] },
-  { path: 'informes', component: Informes, canActivate: [adminGuard] },
+  {
+    path: 'login',
+    loadComponent: () => import('./components/login/login').then(m => m.Login)
+  },
+
+  {
+    path: 'registro',
+    loadComponent: () => import('./components/registro/registro').then(m => m.Registro)
+  },
+
+  {
+    path: '',
+    loadComponent: () => import('./components/shell/shell').then(m => m.Shell),
+    canActivate: [adminGuard],
+    children: [
+      {
+        path: '',
+        data: { titulo: 'Panel principal' },
+        loadComponent: () => import('./components/dashboard/dashboard').then(m => m.Dashboard)
+      },
+      {
+        path: 'mapa',
+        data: { titulo: 'Mapa de plazas' },
+        loadComponent: () => import('./components/mapaPlazas/mapaPlazas').then(m => m.MapaPlazas)
+      },
+      {
+        path: 'tickets',
+        data: { titulo: 'Tickets' },
+        loadComponent: () => import('./components/tickets/tickets').then(m => m.Tickets)
+      },
+      {
+        path: 'entradas',
+        data: { titulo: 'Entradas' },
+        loadComponent: () => import('./components/entradas/entradas').then(m => m.Entradas)
+      },
+      {
+        path: 'salidas',
+        data: { titulo: 'Salidas' },
+        loadComponent: () => import('./components/salidas/salidas').then(m => m.Salidas)
+      },
+      {
+        path: 'tarifas',
+        data: { titulo: 'Tarifas' },
+        loadComponent: () => import('./components/tarifas/tarifas').then(m => m.Tarifas)
+      },
+      {
+        path: 'promociones',
+        data: { titulo: 'Promociones' },
+        loadComponent: () => import('./components/promociones/promociones').then(m => m.Promociones)
+      },
+      {
+        path: 'abonados',
+        data: { titulo: 'Abonados' },
+        loadComponent: () => import('./components/abonados/abonados').then(m => m.Abonados)
+      },
+      {
+        path: 'informes',
+        data: { titulo: 'Informes' },
+        loadComponent: () => import('./components/informes/informes').then(m => m.Informes)
+      }
+    ]
+  },
 
   { path: '**', redirectTo: '' }
+
 ];

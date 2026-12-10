@@ -1,84 +1,137 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
+
 import { TarifaServicio } from '../../services/tarifaServicio';
-import { Tarifa } from '../../models/tarifa';
+import { Tarifa } from '../../models/api';
+import { aIsoFecha, euros, fechaCorta } from '../../util/formato';
+import { mensajeError } from '../../util/errores';
+import { Icono } from '../compartido/icono';
+import { Modal } from '../compartido/modal';
+
+type Situacion = 'vigente' | 'programada' | 'anterior';
+
+interface FilaTarifa extends Tarifa {
+  situacion: Situacion;
+}
 
 @Component({
   selector: 'app-tarifas',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule, Icono, Modal],
   templateUrl: './tarifas.html',
   styleUrl: './tarifas.css'
 })
 export class Tarifas implements OnInit {
+
   private servicio = inject(TarifaServicio);
-  tarifas: Tarifa[] = [];
-  minCortesia = 30;
-  precioPorMin = 0.05;
-  topeMaximo = 20;
-  fechaAplica = '';
-  cargando = false;
-  guardando = false;
-  error = '';
-  mensaje = '';
-  pagina = 1;
-  porPagina = 8;
 
-  get tarifasVisibles(): Tarifa[] {
-    const inicio = (this.pagina - 1) * this.porPagina;
-    return this.tarifas.slice(inicio, inicio + this.porPagina);
-  }
+  readonly euros = euros;
+  readonly fechaCorta = fechaCorta;
 
-  get totalPaginas(): number {
-    return Math.max(1, Math.ceil(this.tarifas.length / this.porPagina));
-  }
+  todas = signal<Tarifa[]>([]);
+  cargando = signal(true);
+  error = signal('');
+  aviso = signal('');
 
-  cambiarPagina(numero: number): void {
-    if (numero >= 1 && numero <= this.totalPaginas) this.pagina = numero;
-  }
+  // Cada tarifa se clasifica según la fecha de hoy: la vigente es la más reciente ya aplicada
+  filas = computed<FilaTarifa[]>(() => {
+    const hoy = aIsoFecha(new Date());
+    const ordenadas = [...this.todas()].sort((a, b) => b.fechaAplica.localeCompare(a.fechaAplica));
+    const idVigente = ordenadas.find(t => t.fechaAplica <= hoy)?.idTarifa;
+    return ordenadas.map(t => ({
+      ...t,
+      situacion: t.idTarifa === idVigente ? 'vigente' : (t.fechaAplica > hoy ? 'programada' : 'anterior')
+    }));
+  });
 
-  paginas(): number[] {
-    return Array.from({ length: this.totalPaginas }, (_, indice) => indice + 1);
-  }
+  vigente = computed(() => this.filas().find(f => f.situacion === 'vigente') ?? null);
+  proxima = computed(() => {
+    const programadas = this.filas().filter(f => f.situacion === 'programada');
+    return programadas.length ? programadas[programadas.length - 1] : null;
+  });
+  anterior = computed(() => this.filas().find(f => f.situacion === 'anterior') ?? null);
+
+  // Modal "nueva tarifa"
+  modalAbierto = signal(false);
+  guardando = signal(false);
+  errorModal = signal('');
+  minCortesia = signal<number | null>(15);
+  precioPorMin = signal<number | null>(null);
+  topeMaximo = signal<number | null>(null);
+  fechaAplica = signal(aIsoFecha(new Date()));
 
   ngOnInit(): void {
-    this.fechaAplica = new Date().toISOString().slice(0, 10);
     this.cargar();
   }
 
   cargar(): void {
-    this.error = '';
-    this.cargando = true;
+    this.cargando.set(true);
+    this.error.set('');
     this.servicio.listar().subscribe({
-      next: datos => { this.tarifas = datos ?? []; this.pagina = Math.min(this.pagina, this.totalPaginas); this.cargando = false; },
-      error: (fallo: HttpErrorResponse) => { this.error = fallo.status === 403 ? 'Tu usuario no tiene permisos para consultar las tarifas.' : (fallo.error?.detail ?? fallo.error?.message ?? 'No se han podido cargar las tarifas.'); this.cargando = false; }
+      next: lista => {
+        this.todas.set(lista);
+        this.cargando.set(false);
+      },
+      error: fallo => {
+        this.error.set(mensajeError(fallo, 'No se han podido cargar las tarifas.'));
+        this.cargando.set(false);
+      }
     });
   }
 
-  crear(): void {
-    this.error = '';
-    this.mensaje = '';
-    if (this.minCortesia < 0 || this.precioPorMin < 0 || this.topeMaximo <= 0 || !this.fechaAplica) {
-      this.error = 'Revisa los valores. El tope máximo debe ser mayor que cero.';
+  porHora(t: Tarifa): number {
+    return t.precioPorMin * 60;
+  }
+
+  etiqueta(s: Situacion): string {
+    return s === 'vigente' ? 'Vigente' : s === 'programada' ? 'Programada' : 'Anterior';
+  }
+
+  clase(s: Situacion): string {
+    return s === 'vigente' ? 'insignia-verde' : s === 'programada' ? 'insignia-azul' : 'insignia-gris';
+  }
+
+  abrirModal(): void {
+    const v = this.vigente();
+    this.minCortesia.set(v ? v.minCortesia : 15);
+    this.precioPorMin.set(v ? v.precioPorMin : null);
+    this.topeMaximo.set(v ? v.topeMaximo : null);
+    this.fechaAplica.set(aIsoFecha(new Date()));
+    this.errorModal.set('');
+    this.modalAbierto.set(true);
+  }
+
+  guardar(): void {
+    const cortesia = this.minCortesia();
+    const precio = this.precioPorMin();
+    const tope = this.topeMaximo();
+
+    if (cortesia === null || precio === null || tope === null || !this.fechaAplica()) {
+      this.errorModal.set('Rellena todos los campos.');
       return;
     }
-    this.guardando = true;
+    if (cortesia < 0 || precio < 0 || tope <= 0) {
+      this.errorModal.set('Los valores no pueden ser negativos y el tope debe ser mayor que cero.');
+      return;
+    }
+
+    this.guardando.set(true);
+    this.errorModal.set('');
     this.servicio.crear({
-      minCortesia: Number(this.minCortesia),
-      precioPorMin: Number(this.precioPorMin),
-      topeMaximo: Number(this.topeMaximo),
-      fechaAplica: this.fechaAplica
+      minCortesia: cortesia,
+      precioPorMin: precio,
+      topeMaximo: tope,
+      fechaAplica: this.fechaAplica()
     }).subscribe({
       next: () => {
-        this.mensaje = 'La nueva tarifa se ha guardado correctamente.';
-        this.guardando = false;
+        this.guardando.set(false);
+        this.modalAbierto.set(false);
+        this.aviso.set('Tarifa creada correctamente.');
         this.cargar();
       },
-      error: (fallo: HttpErrorResponse) => {
-        this.error = fallo.error?.detail ?? fallo.error?.message ?? 'No se ha podido guardar la tarifa.';
-        this.guardando = false;
+      error: fallo => {
+        this.guardando.set(false);
+        this.errorModal.set(mensajeError(fallo, 'No se ha podido crear la tarifa.'));
       }
     });
   }

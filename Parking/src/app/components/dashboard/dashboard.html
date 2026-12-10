@@ -1,120 +1,119 @@
 
-<div class="titulo titulo-con-acciones">
-  <div>
-    <h2>Panel de control</h2>
-    <p>Resumen general del parking</p>
+<div class="pagina">
+
+  <div class="pagina-cabecera">
+    <div>
+      <h1>Panel principal</h1>
+      <p>Todo lo que pasa en tu parking, de un vistazo.</p>
+    </div>
+    <div class="acciones">
+      <span class="fecha">{{ fechaLarga }}</span>
+      <button type="button" class="boton boton-secundario" (click)="cargar()" [disabled]="cargando()">
+        <app-icono nombre="refrescar" [tamano]="16" /> Actualizar
+      </button>
+    </div>
   </div>
-  <button class="boton-actualizar" type="button" (click)="obtenerPlazas()" [disabled]="cargando">
-    <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
-  </button>
+
+  @if (error()) { <div class="aviso-error">{{ error() }}</div> }
+
+  @if (cargando()) {
+    <p class="aviso">Cargando datos del parking...</p>
+  } @else if (!error()) {
+
+    <div class="rejilla-kpi">
+      <div class="kpi">
+        <span class="kpi-etiqueta">Ocupación actual</span>
+        <span class="kpi-valor">{{ porcentaje() }} %</span>
+        <span class="kpi-detalle">{{ ocupadas() }} de {{ total() }} plazas ocupadas</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etiqueta">Plazas libres</span>
+        <span class="kpi-valor">{{ libres() }}</span>
+        <span class="kpi-detalle">Disponibles en {{ ocupacion().length }} plantas</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etiqueta">Ingresos de hoy</span>
+        <span class="kpi-valor">{{ euros(ingresosHoy()) }}</span>
+        <span class="kpi-detalle">Tickets cobrados hoy</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etiqueta">Entradas de hoy</span>
+        <span class="kpi-valor">{{ entradasHoy() }}</span>
+        <span class="kpi-detalle">Vehículos que han entrado hoy</span>
+      </div>
+    </div>
+
+    <div class="rejilla-2">
+
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+          <h2>Ocupación por planta</h2>
+          <span>Ahora mismo</span>
+        </div>
+
+        @for (planta of ocupacion(); track planta.planta) {
+          <div class="planta">
+            <div class="planta-texto">
+              <strong>Planta {{ planta.planta }}</strong>
+              <span>{{ planta.plazasOcupadas }} de {{ planta.totalPlazas }} plazas · {{ planta.porcentajeOcupacion }} %</span>
+            </div>
+            <div class="carril"><div class="relleno" [style.width.%]="planta.porcentajeOcupacion"></div></div>
+          </div>
+        }
+      </div>
+
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+          <h2>Estado del parking</h2>
+          <span>{{ total() }} plazas</span>
+        </div>
+
+        <div class="segmentos">
+          <div class="seg ocupada" [style.flex-grow]="ocupadas()"></div>
+          <div class="seg libre" [style.flex-grow]="libres()"></div>
+          <div class="seg bloqueada" [style.flex-grow]="bloqueadas()"></div>
+        </div>
+
+        <ul class="leyenda">
+          <li><span class="punto ocupada"></span>Ocupadas<strong>{{ ocupadas() }}</strong></li>
+          <li><span class="punto libre"></span>Libres<strong>{{ libres() }}</strong></li>
+          <li><span class="punto bloqueada"></span>Bloqueadas<strong>{{ bloqueadas() }}</strong></li>
+        </ul>
+      </div>
+
+    </div>
+
+    <div class="tarjeta">
+      <div class="tarjeta-cabecera">
+        <h2>Últimos movimientos</h2>
+        <a class="enlace" routerLink="/tickets">Ver todos →</a>
+      </div>
+
+      @if (movimientos().length === 0) {
+        <p class="aviso">Todavía no hay movimientos.</p>
+      } @else {
+        <table class="tabla">
+          <thead>
+            <tr><th>Matrícula</th><th>Movimiento</th><th>Plaza</th><th>Hora</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+            @for (m of movimientos(); track m.matricula + m.tipo + m.hora) {
+              <tr>
+                <td class="matricula">{{ m.matricula }}</td>
+                <td>{{ m.tipo }}</td>
+                <td>{{ m.plaza }}</td>
+                <td>{{ fechaHora(m.hora) }}</td>
+                <td>
+                  <span class="insignia" [class.insignia-verde]="m.estado === 'PAGADO'" [class.insignia-ambar]="m.estado !== 'PAGADO'">
+                    {{ m.estado === 'PAGADO' ? 'Pagado' : 'En estancia' }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  }
+
 </div>
-
-@if (cargando) {
-  <p class="mensaje">Cargando datos del parking...</p>
-} @else if (error) {
-  <p class="mensaje error">{{ error }}</p>
-} @else {
-  <div class="dashboard">
-
-    <div class="tarjetas">
-
-      <div class="tarjeta">
-        <span class="etiqueta">Ocupación</span>
-        <h3>{{ totalPlazas > 0 ? (plazasOcupadas / totalPlazas * 100).toFixed(0) : 0 }}%</h3>
-        <p>{{ plazasOcupadas }} de {{ totalPlazas }} plazas ocupadas</p>
-      </div>
-
-      <div class="tarjeta">
-        <span class="etiqueta">Plazas libres</span>
-        <h3>{{ plazasLibres }}</h3>
-        <p>Disponibilidad actual</p>
-      </div>
-
-      <div class="tarjeta">
-        <span class="etiqueta">Plazas ocupadas</span>
-        <h3>{{ plazasOcupadas }}</h3>
-        <p>Vehículos estacionados</p>
-      </div>
-
-      <div class="tarjeta">
-        <span class="etiqueta">Total de plazas</span>
-        <h3>{{ totalPlazas }}</h3>
-        <p>En las tres plantas</p>
-      </div>
-
-    </div>
-
-    <div class="panel-inferior">
-
-      <div class="seccion-plazas">
-        <h3>Estado de las plazas</h3>
-
-        <div class="tabla-contenedor">
-          <table>
-            <thead>
-            <tr>
-              <th>Número</th>
-              <th>Planta</th>
-              <th>Tipo</th>
-              <th>Estado</th>
-            </tr>
-            </thead>
-
-            <tbody>
-              @for (plaza of plazas; track plaza.id) {
-                <tr>
-                  <td>{{ plaza.numero }}</td>
-                  <td>{{ plaza.planta }}</td>
-                  <td>{{ plaza.tipo }}</td>
-                  <td>
-                    <span
-                      class="estado"
-                      [class.libre]="plaza.estado === 'libre'"
-                      [class.ocupada]="plaza.estado === 'ocupada'"
-                      [class.bloqueada]="plaza.estado === 'bloqueada'">
-                      {{ plaza.estado }}
-                    </span>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="seccion-parking">
-        <h3>Estado del parking</h3>
-
-        <div class="resumen-parking">
-
-          <div class="dato-parking">
-            <span class="indicador total"></span>
-            <span>Total de plazas</span>
-            <strong>{{ totalPlazas }}</strong>
-          </div>
-
-          <div class="dato-parking">
-            <span class="indicador libre"></span>
-            <span>Plazas libres</span>
-            <strong>{{ plazasLibres }}</strong>
-          </div>
-
-          <div class="dato-parking">
-            <span class="indicador ocupada"></span>
-            <span>Plazas ocupadas</span>
-            <strong>{{ plazasOcupadas }}</strong>
-          </div>
-
-          <div class="dato-parking">
-            <span class="indicador bloqueada"></span>
-            <span>Plazas bloqueadas</span>
-            <strong>{{ plazasBloqueadas }}</strong>
-          </div>
-
-        </div>
-      </div>
-
-    </div>
-
-  </div>
-}

@@ -1,75 +1,126 @@
 
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 
 import { PlazaServicio } from '../../services/plazaServicio';
 import { Plaza } from '../../models/plaza';
+import { etiquetaTipoPlaza } from '../../util/formato';
+import { mensajeError } from '../../util/errores';
+import { Icono } from '../compartido/icono';
 
 @Component({
   selector: 'app-mapa-plazas',
   standalone: true,
+  imports: [FormsModule, Icono],
   templateUrl: './mapaPlazas.html',
   styleUrl: './mapaPlazas.css'
 })
 export class MapaPlazas implements OnInit {
 
-  plazas: Plaza[] = [];
-  plazasPlanta: Plaza[] = [];
+  private plazaServicio = inject(PlazaServicio);
 
-  plantaSeleccionada = -1;
-  plazaSeleccionada: Plaza | null = null;
+  readonly etiquetaTipo = etiquetaTipoPlaza;
 
-  cargando = true;
-  error = '';
+  plantas = [-1, -2, -3];
 
-  constructor(
-    private plazaServicio: PlazaServicio,
-    private detector: ChangeDetectorRef
-  ) {}
+  plazas = signal<Plaza[]>([]);
+  planta = signal(-1);
+  idSeleccionada = signal<number | null>(null);
+  busqueda = signal('');
+
+  cargando = signal(true);
+  cambiando = signal(false);
+  error = signal('');
+  aviso = signal('');
+
+  ocupadas = computed(() => this.plazas().filter(p => p.estado === 'ocupada').length);
+  libres = computed(() => this.plazas().filter(p => p.estado === 'libre').length);
+  bloqueadas = computed(() => this.plazas().filter(p => p.estado === 'bloqueada').length);
+  porcentaje = computed(() =>
+    this.plazas().length > 0 ? Math.round(this.ocupadas() / this.plazas().length * 100) : 0);
+
+  delPlanta = computed(() =>
+    this.plazas().filter(p => p.planta === this.planta()).sort((a, b) => a.numero - b.numero));
+
+  libresPlanta = computed(() => this.delPlanta().filter(p => p.estado === 'libre').length);
+
+  seleccionada = computed(() => this.plazas().find(p => p.id === this.idSeleccionada()) ?? null);
 
   ngOnInit(): void {
-    this.obtenerPlazas();
+    this.cargar();
   }
 
-  obtenerPlazas(): void {
+  cargar(): void {
+    this.cargando.set(true);
+    this.error.set('');
 
-    this.plazaServicio.obtenerPlazasParaMapa().subscribe({
-
-      next: (respuesta) => {
-
-        this.plazas = respuesta.content;
-
-        this.cambiarPlanta(-1);
-
-        this.cargando = false;
-        this.detector.markForCheck();
+    this.plazaServicio.obtenerPlazas().subscribe({
+      next: respuesta => {
+        this.plazas.set(respuesta.content);
+        if (this.idSeleccionada() === null) {
+          this.cambiarPlanta(this.planta());
+        }
+        this.cargando.set(false);
       },
-
-      error: () => {
-
-        this.error = 'No se han podido cargar las plazas del parking.';
-        this.cargando = false;
-
-        this.detector.markForCheck();
+      error: fallo => {
+        this.error.set(mensajeError(fallo, 'No se han podido cargar las plazas del parking.'));
+        this.cargando.set(false);
       }
-
     });
   }
 
   cambiarPlanta(planta: number): void {
-
-    this.plantaSeleccionada = planta;
-
-    this.plazasPlanta = this.plazas
-      .filter(plaza => plaza.planta === planta)
-      .sort((a, b) => a.numero - b.numero);
-
-    this.plazaSeleccionada = this.plazasPlanta.length > 0
-      ? this.plazasPlanta[0]
-      : null;
+    this.planta.set(planta);
+    this.idSeleccionada.set(this.delPlanta()[0]?.id ?? null);
+    this.aviso.set('');
   }
 
-  seleccionarPlaza(plaza: Plaza): void {
-    this.plazaSeleccionada = plaza;
+  seleccionar(plaza: Plaza): void {
+    this.idSeleccionada.set(plaza.id);
+    this.aviso.set('');
   }
 
+  buscar(): void {
+    const numero = Number(this.busqueda().trim());
+    const plaza = this.plazas().find(p => p.numero === numero);
+    if (!plaza) {
+      this.aviso.set('No existe ninguna plaza con ese número.');
+      return;
+    }
+    this.planta.set(plaza.planta);
+    this.idSeleccionada.set(plaza.id);
+    this.aviso.set('');
+  }
+
+  simbolo(plaza: Plaza): string {
+    if (plaza.estado === 'ocupada') { return '▬'; }
+    if (plaza.estado === 'bloqueada') { return '×'; }
+    if (plaza.tipo === 'movilidad reducida') { return '♿'; }
+    if (plaza.tipo === 'cargador electrico') { return '⚡'; }
+    return 'P';
+  }
+
+  textoEstado(estado: string): string {
+    const textos: Record<string, string> = { libre: 'Libre', ocupada: 'Ocupada', bloqueada: 'Bloqueada' };
+    return textos[estado] ?? estado;
+  }
+
+  alternarBloqueo(plaza: Plaza): void {
+    const nuevo = plaza.estado === 'bloqueada' ? 'libre' : 'bloqueada';
+    this.cambiando.set(true);
+    this.aviso.set('');
+    this.error.set('');
+
+    this.plazaServicio.cambiarEstado(plaza.id, nuevo).subscribe({
+      next: () => {
+        this.cambiando.set(false);
+        this.aviso.set(nuevo === 'bloqueada' ? 'Plaza bloqueada.' : 'Plaza desbloqueada.');
+        this.cargar();
+      },
+      error: fallo => {
+        this.cambiando.set(false);
+        this.error.set(mensajeError(fallo, 'No se ha podido cambiar el estado de la plaza.'));
+      }
+    });
+  }
 }

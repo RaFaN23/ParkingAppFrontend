@@ -1,1 +1,240 @@
-/* You can add global styles to this file, and also import other style files */
+/* ParkControl · estilos globales compartidos por todas las pantallas */
+
+:root {
+  --verde-oscuro: #112f29;
+  --verde-fondo: #0f2a25;
+  --verde: #17805c;
+  --verde-medio: #7cc4a0;
+  --verde-suave: #bde8d0;
+  --verde-claro: #e6f5ec;
+  --ambar: #b8862b;
+  --ambar-claro: #fbf0dc;
+  --azul: #4f6aa5;
+  --azul-claro: #e9eefb;
+  --gris: #6c7a75;
+  --gris-claro: #eef1f0;
+  --texto: #14302a;
+  --texto-suave: #66756f;
+  --borde: #dfe6e3;
+  --fondo: #f6f8f7;
+  --rojo: #c0392b;
+  --rojo-claro: #fbe9e6;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p { margin: 0; }
+
+button, input, select { font-family: inherit; font-size: 14px; color: inherit; }
+
+/* ---------- Página ---------- */
+.pagina { padding: 28px 44px 56px; max-width: 1500px; }
+
+.pagina-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.pagina-cabecera h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; }
+.pagina-cabecera p { margin-top: 6px; color: var(--texto-suave); font-size: 15px; }
+
+.acciones { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+/* ---------- Botones ---------- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, opacity .15s;
+}
+.boton-primario { background: var(--verde); color: #fff; }
+.boton-primario:hover:not(:disabled) { background: #12694b; }
+.boton-secundario { background: #fff; border-color: var(--borde); color: var(--texto); }
+.boton-secundario:hover:not(:disabled) { border-color: var(--verde-medio); }
+.boton-peligro { background: #fff; border-color: #efc6c0; color: var(--rojo); }
+.boton:disabled { opacity: .55; cursor: default; }
+.boton-ancho { width: 100%; }
+
+.enlace {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--verde);
+  font-weight: 600;
+  cursor: pointer;
+}
+.enlace:hover { text-decoration: underline; }
+
+/* ---------- Tarjetas ---------- */
+.tarjeta {
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  padding: 24px;
+}
+.tarjeta h2 { font-size: 18px; font-weight: 600; }
+.tarjeta-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 18px;
+}
+.tarjeta-cabecera span { color: var(--texto-suave); font-size: 13px; }
+
+.rejilla-kpi {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.kpi {
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kpi .kpi-etiqueta { color: var(--texto-suave); font-size: 15px; }
+.kpi .kpi-valor { font-size: 38px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
+.kpi .kpi-detalle { color: var(--verde); font-size: 13px; }
+
+.rejilla-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+
+/* ---------- Insignias de estado ---------- */
+.insignia {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.insignia-verde { background: var(--verde-claro); color: var(--verde); }
+.insignia-ambar { background: var(--ambar-claro); color: #8a5f10; }
+.insignia-azul { background: var(--azul-claro); color: var(--azul); }
+.insignia-gris { background: var(--gris-claro); color: var(--gris); }
+.insignia-rojo { background: var(--rojo-claro); color: var(--rojo); }
+
+/* ---------- Pestañas, buscador, tabla ---------- */
+.pestanas { display: flex; gap: 28px; border-bottom: 1px solid var(--borde); margin-bottom: 18px; }
+.pestanas button {
+  background: none;
+  border: none;
+  padding: 0 2px 12px;
+  color: var(--texto-suave);
+  font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.pestanas button.activa { color: var(--verde); font-weight: 600; border-bottom-color: var(--verde); }
+
+.barra-filtros { display: flex; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.barra-filtros input[type='search'], .barra-filtros input[type='text'] {
+  flex: 1;
+  min-width: 220px;
+  padding: 12px 16px;
+  border: none;
+  background: var(--gris-claro);
+  border-radius: 10px;
+}
+.barra-filtros select, .barra-filtros input[type='date'] {
+  padding: 11px 14px;
+  border: 1px solid var(--borde);
+  background: #fff;
+  border-radius: 10px;
+}
+
+.tabla { width: 100%; border-collapse: collapse; }
+.tabla th {
+  text-align: left;
+  font-size: 11.5px;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  font-weight: 600;
+  padding: 12px 14px;
+  background: #f4f7f6;
+}
+.tabla th:first-child { border-radius: 8px 0 0 8px; }
+.tabla th:last-child { border-radius: 0 8px 8px 0; }
+.tabla td { padding: 20px 14px; border-bottom: 1px solid #edf1ef; font-size: 14.5px; }
+.tabla tr:last-child td { border-bottom: none; }
+.tabla .matricula { font-weight: 600; }
+.tabla .derecha { text-align: right; }
+
+.paginacion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  color: var(--texto-suave);
+  font-size: 13.5px;
+}
+.paginacion .paginas { display: flex; gap: 6px; align-items: center; }
+.paginacion button {
+  min-width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--texto-suave);
+}
+.paginacion button.activa { color: var(--verde); font-weight: 700; background: var(--verde-claro); }
+.paginacion button:disabled { opacity: .35; cursor: default; }
+
+/* ---------- Estados de carga y vacío ---------- */
+.aviso { padding: 28px; text-align: center; color: var(--texto-suave); }
+.aviso-error { color: var(--rojo); background: var(--rojo-claro); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; }
+.aviso-ok { color: var(--verde); background: var(--verde-claro); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; }
+
+/* ---------- Formularios (modales) ---------- */
+.campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.campo label { font-size: 13px; font-weight: 600; }
+.campo input, .campo select {
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: #fff;
+}
+.campo input:focus, .campo select:focus { outline: 2px solid var(--verde-suave); border-color: var(--verde); }
+.campo small { color: var(--texto-suave); font-size: 12px; }
+.fila-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* ---------- Gráficas de barras sencillas ---------- */
+.barras { display: flex; align-items: flex-end; gap: 6px; height: 220px; }
+.barras .barra {
+  flex: 1;
+  background: var(--verde-suave);
+  border-radius: 6px 6px 3px 3px;
+  min-height: 4px;
+  transition: background .15s;
+}
+.barras .barra:hover, .barras .barra.destacada { background: var(--verde); }
+.barras-ejes { display: flex; justify-content: space-between; margin-top: 10px; color: var(--texto-suave); font-size: 12px; }
+
+@media (max-width: 1100px) {
+  .rejilla-kpi { grid-template-columns: repeat(2, 1fr); }
+  .rejilla-2 { grid-template-columns: 1fr; }
+  .pagina { padding: 20px; }
+}

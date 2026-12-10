@@ -1,46 +1,25 @@
-
 <header class="cabecera">
 
-  <div class="informacion-pagina">
-    <span class="ruta">ParkControl / {{ tituloPagina }}</span>
-    <h1>{{ tituloPagina }}</h1>
-    <p>Gestión y seguimiento del aparcamiento.</p>
-  </div>
+  <nav class="ruta" aria-label="Ruta">
+    <span>Workspace</span>
+    <span class="barra">/</span>
+    <strong>{{ titulo() }}</strong>
+  </nav>
 
-  <div class="usuario">
-
-    <div class="estado-directo">
-      <span class="punto-verde"></span>
-      En directo
-    </div>
-
-    <div class="separador-vertical"></div>
-
-    @if (auth.usuario(); as usuario) {
-
-      <div class="avatar">
-        {{ usuario.iniciales }}
-      </div>
+  @if (auth.usuario(); as usuario) {
+    <div class="usuario">
+      <div class="avatar">{{ usuario.iniciales }}</div>
 
       <div class="datos-usuario">
         <strong>{{ usuario.nombre }}</strong>
         <span>{{ etiquetaRol(usuario.rol) }}</span>
       </div>
 
-    }
-
-    <button
-      type="button"
-      class="boton-salir"
-      (click)="cerrarSesion()"
-      title="Cerrar sesión"
-      aria-label="Cerrar sesión">
-
-      <i class="pi pi-sign-out"></i>
-      <span>Cerrar sesión</span>
-
-    </button>
-
-  </div>
+      <button type="button" class="boton-salir" (click)="cerrarSesion()" title="Cerrar sesión">
+        <app-icono nombre="salida" [tamano]="18" />
+        <span>Salir</span>
+      </button>
+    </div>
+  }
 
 </header>

@@ -1,62 +1,86 @@
-import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthServicio } from '../../services/authServicio';
+import { PlazaServicio } from '../../services/plazaServicio';
+import { mensajeError } from '../../util/errores';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [FormsModule, RouterLink],
   templateUrl: './login.html',
-  styleUrl: './login.css',
+  styleUrl: './login.css'
 })
-export class Login {
+export class Login implements OnInit {
+
   private auth = inject(AuthServicio);
+  private plazas = inject(PlazaServicio);
   private router = inject(Router);
+  private ruta = inject(ActivatedRoute);
 
   email = '';
   password = '';
+  recordarme = true;
 
   cargando = signal(false);
   error = signal('');
+  aviso = signal('');
+  plazasLibres = signal<number | null>(null);
+
+  // Decoración del panel izquierdo: una cuadrícula fija de plazas
+  muestra = [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0];
+
+  ngOnInit(): void {
+    const params = this.ruta.snapshot.queryParamMap;
+
+    if (params.get('motivo') === 'sin-permiso') {
+      this.error.set('Esta cuenta no tiene acceso al panel. Solo pueden entrar administradores.');
+    } else if (params.get('registrado') === '1') {
+      this.aviso.set('Cuenta creada. Ya puedes iniciar sesión.');
+    }
+
+    // Dato real y público: plazas libres ahora mismo
+    this.plazas.disponibilidad().subscribe({
+      next: grupos => this.plazasLibres.set(grupos.reduce((suma, g) => suma + g.plazasLibres, 0)),
+      error: () => this.plazasLibres.set(null)
+    });
+  }
 
   entrar(): void {
+
     if (!this.email || !this.password) {
-      this.error.set('Escribe tu email y tu contraseña.');
+      this.error.set('Escribe tu correo y tu contraseña.');
       return;
     }
 
     this.cargando.set(true);
     this.error.set('');
+    this.aviso.set('');
 
-    this.auth
-      .login({
-        email: this.email,
-        password: this.password,
-      })
-      .subscribe({
-        next: () => {
-          this.cargando.set(false);
-          if (this.auth.usuario()?.rol !== 'ADMIN') {
-            this.auth.logout();
-            this.error.set('Esta aplicación está reservada al personal administrador.');
-            return;
-          }
-          this.router.navigate(['/']);
-        },
+    this.auth.login({ email: this.email.trim(), password: this.password }, this.recordarme).subscribe({
 
-        error: (fallo: HttpErrorResponse) => {
-          this.cargando.set(false);
+      next: () => {
+        this.cargando.set(false);
 
-          if (fallo.status === 0) {
-            this.error.set('No se puede conectar con el servidor.');
-          } else {
-            this.error.set(fallo.error?.mensaje ?? 'No se ha podido iniciar sesión.');
-          }
-        },
-      });
+        // El panel es solo para administradores
+        if (!this.auth.esAdmin()) {
+          this.auth.limpiarSesion();
+          this.error.set('Esta cuenta no tiene acceso al panel. Solo pueden entrar administradores.');
+          return;
+        }
+
+        this.router.navigate(['/']);
+      },
+
+      error: (fallo: HttpErrorResponse) => {
+        this.cargando.set(false);
+        this.error.set(mensajeError(fallo, 'No se ha podido iniciar sesión.'));
+      }
+
+    });
   }
 }

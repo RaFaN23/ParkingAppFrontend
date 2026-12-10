@@ -1,37 +1,98 @@
+
 <div class="pagina">
-  <div class="encabezado-pagina">
-    <h2>Registrar salida</h2>
-    <p>Calcula el importe del ticket, registra el pago y libera la plaza.</p>
+
+  <div class="pagina-cabecera">
+    <div>
+      <h1>Salidas</h1>
+      <p>Gestiona las salidas y el cobro de estancias.</p>
+    </div>
+    <div class="acciones">
+      <button type="button" class="boton boton-primario" (click)="abrirCobro()">
+        <app-icono nombre="mas" [tamano]="16" /> Registrar salida
+      </button>
+    </div>
   </div>
 
-  <section class="panel">
-    <h3>Localizar ticket activo</h3>
-    <form class="fila-formulario" (ngSubmit)="pagar()">
-      <div class="campo">
-        <label for="matricula">Matrícula</label>
-        <input id="matricula" name="matricula" [(ngModel)]="matricula" placeholder="1234BCD" maxlength="7" required>
-      </div>
-      <button class="boton" type="submit" [disabled]="cargando">{{ cargando ? 'Procesando...' : 'Calcular y cobrar salida' }}</button>
-    </form>
-    @if (error) { <p class="mensaje error">{{ error }}</p> }
-  </section>
+  <div class="rejilla-kpi">
+    <div class="kpi">
+      <span class="kpi-etiqueta">Salidas registradas</span>
+      <span class="kpi-valor">{{ salidas() }}</span>
+      <span class="kpi-detalle">Tickets cobrados</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">Ingresos totales</span>
+      <span class="kpi-valor">{{ euros(ingresos()) }}</span>
+      <span class="kpi-detalle">Suma de todos los cobros</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">Pendientes de cobro</span>
+      <span class="kpi-valor">{{ pendientes() }}</span>
+      <span class="kpi-detalle">Siguen dentro del parking</span>
+    </div>
+  </div>
 
-  @if (resultado) {
-    <section class="panel">
-      <h3>Pago registrado correctamente</h3>
-      <div class="tarjetas-resumen">
-        <div class="tarjeta-resumen"><span>Ticket</span><strong>#{{ resultado.id }}</strong></div>
-        <div class="tarjeta-resumen"><span>Matrícula</span><strong>{{ resultado.matricula }}</strong></div>
-        <div class="tarjeta-resumen"><span>Plaza liberada</span><strong>{{ resultado.numeroPlaza }}</strong></div>
-        <div class="tarjeta-resumen"><span>Tiempo estacionado</span><strong>{{ resultado.minutos }} min</strong></div>
-        <div class="tarjeta-resumen"><span>Descuento aplicado</span><strong>{{ resultado.importeDescuento | number:'1.2-2' }} €</strong></div>
-        <div class="tarjeta-resumen"><span>Total cobrado</span><strong>{{ resultado.importe | number:'1.2-2' }} €</strong></div>
-      </div>
-      @if (resultado.abonado) {
-        <p class="mensaje">Este vehículo tiene un abono vigente. Por eso el importe es 0,00 €.</p>
-      } @else {
-        <p class="mensaje">Cobro calculado según la tarifa guardada en el ticket. Ticket marcado como {{ resultado.estado }} y plaza liberada.</p>
-      }
-    </section>
-  }
+  <div class="tarjeta">
+
+    <div class="tarjeta-cabecera">
+      <h2>Registro de salidas</h2>
+      <span>{{ total() }} {{ pestana() === 'PAGADO' ? 'salidas' : 'pendientes' }}</span>
+    </div>
+
+    <div class="pestanas">
+      <button type="button" [class.activa]="pestana() === 'PAGADO'" (click)="elegirPestana('PAGADO')">Completadas</button>
+      <button type="button" [class.activa]="pestana() === 'ACTIVO'" (click)="elegirPestana('ACTIVO')">Pendientes de cobro</button>
+    </div>
+
+    <form class="barra-filtros" (ngSubmit)="filtrar()">
+      <input type="search" name="matricula" placeholder="Buscar por matrícula exacta (1234ABC)"
+             [ngModel]="matricula()" (ngModelChange)="matricula.set($event)" />
+      <button type="submit" class="boton boton-secundario">Buscar</button>
+      <button type="button" class="boton boton-secundario" (click)="exportar()" [disabled]="filas().length === 0">
+        <app-icono nombre="descarga" [tamano]="16" /> Exportar
+      </button>
+    </form>
+
+    @if (error()) { <div class="aviso-error">{{ error() }}</div> }
+
+    @if (cargando()) {
+      <p class="aviso">Cargando salidas...</p>
+    } @else if (filas().length === 0) {
+      <p class="aviso">No hay registros que mostrar.</p>
+    } @else {
+      <table class="tabla">
+        <thead>
+          <tr><th>Matrícula</th><th>Hora de salida</th><th>Estancia</th><th>Importe</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (t of filas(); track t.id) {
+            <tr>
+              <td class="matricula">{{ t.matricula }}</td>
+              <td>{{ t.estado === 'PAGADO' ? fechaHora(t.horaSalida) : 'Todavía dentro' }}</td>
+              <td>{{ tiempo(t) }}</td>
+              <td>{{ t.estado === 'PAGADO' ? euros(t.importe) : 'Por calcular' }}</td>
+              <td>
+                <span class="insignia" [class.insignia-verde]="t.estado === 'PAGADO'" [class.insignia-ambar]="t.estado !== 'PAGADO'">
+                  {{ t.estado === 'PAGADO' ? 'Pagado' : 'Pendiente' }}
+                </span>
+              </td>
+              <td class="derecha">
+                @if (t.estado === 'PAGADO') {
+                  <button type="button" class="enlace" (click)="verDetalle(t.id)">Ver recibo</button>
+                } @else {
+                  <button type="button" class="enlace" (click)="abrirCobro(t.matricula)">Cobrar</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <app-paginacion [pagina]="pagina()" [tamano]="tamano" [total]="total()" etiqueta="registros" (cambiar)="irAPagina($event)" />
+
+  </div>
+
 </div>
+
+<app-form-salida [abierto]="salidaAbierta()" [matriculaInicial]="matriculaSalida()" (cerrar)="salidaAbierta.set(false)" (hecho)="cargarTodo()" />
+<app-detalle-ticket [abierto]="detalleAbierto()" [idTicket]="idDetalle()" (cerrar)="detalleAbierto.set(false)" (cambiado)="cargarTodo()" />

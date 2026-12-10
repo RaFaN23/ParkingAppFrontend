@@ -1,92 +1,171 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
+
 import { AbonadoServicio } from '../../services/abonadoServicio';
-import { Abonado } from '../../models/abonado';
+import { AbonadoListado } from '../../models/api';
+import { aIsoFecha, descargarCsv, fechaCorta, fechaDesdeIso } from '../../util/formato';
+import { mensajeError } from '../../util/errores';
+import { Icono } from '../compartido/icono';
+import { Modal } from '../compartido/modal';
+import { Paginacion } from '../compartido/paginacion';
+
+type Estado = 'activo' | 'porVencer' | 'vencido' | 'proximo';
+
+interface FilaAbonado extends AbonadoListado {
+  estado: Estado;
+  diasRestantes: number;
+}
 
 @Component({
   selector: 'app-abonados',
   standalone: true,
-  imports: [FormsModule],
-  templateUrl: './abonados.html',
-  styleUrl: './abonados.css'
+  imports: [FormsModule, Icono, Modal, Paginacion],
+  templateUrl: './abonados.html'
 })
 export class Abonados implements OnInit {
+
   private servicio = inject(AbonadoServicio);
-  abonados: Abonado[] = [];
-  matricula = '';
-  fechaIni = '';
-  fechaFin = '';
-  hoy = new Date().toISOString().slice(0, 10);
-  cargando = false;
-  guardando = false;
-  error = '';
-  mensaje = '';
-  pagina = 1;
-  porPagina = 8;
 
-  get abonadosVisibles(): Abonado[] {
-    const inicio = (this.pagina - 1) * this.porPagina;
-    return this.abonados.slice(inicio, inicio + this.porPagina);
-  }
+  readonly fechaCorta = fechaCorta;
+  readonly tamano = 8;
 
-  get totalPaginas(): number {
-    return Math.max(1, Math.ceil(this.abonados.length / this.porPagina));
-  }
+  todos = signal<AbonadoListado[]>([]);
+  cargando = signal(true);
+  error = signal('');
+  aviso = signal('');
 
-  cambiarPagina(numero: number): void {
-    if (numero >= 1 && numero <= this.totalPaginas) this.pagina = numero;
-  }
+  pestana = signal<'' | Estado>('');
+  busqueda = signal('');
+  pagina = signal(0);
 
-  paginas(): number[] {
-    return Array.from({ length: this.totalPaginas }, (_, indice) => indice + 1);
-  }
+  filas = computed<FilaAbonado[]>(() => {
+    const hoy = fechaDesdeIso(aIsoFecha(new Date())).getTime();
+    return this.todos().map(a => {
+      const ini = fechaDesdeIso(a.fechaIni).getTime();
+      const fin = fechaDesdeIso(a.fechaFin).getTime();
+      const dias = Math.round((fin - hoy) / 86400000);
+      let estado: Estado = 'activo';
+      if (hoy < ini) {
+        estado = 'proximo';
+      } else if (hoy > fin) {
+        estado = 'vencido';
+      } else if (dias <= 30) {
+        estado = 'porVencer';
+      }
+      return { ...a, estado, diasRestantes: dias };
+    });
+  });
+
+  cuantos = (e: Estado) => computed(() => this.filas().filter(f => f.estado === e).length);
+  nActivos = this.cuantos('activo');
+  nPorVencer = this.cuantos('porVencer');
+  nVencidos = this.cuantos('vencido');
+
+  filtradas = computed(() => {
+    const texto = this.busqueda().trim().toLowerCase();
+    const pest = this.pestana();
+    return this.filas().filter(f => {
+      // "Activos" incluye también los que vencen pronto: siguen en vigor
+      const okPest = !pest || f.estado === pest || (pest === 'activo' && f.estado === 'porVencer');
+      const okTexto = !texto
+        || f.matricula.toLowerCase().includes(texto)
+        || f.titulares.some(t => t.toLowerCase().includes(texto));
+      return okPest && okTexto;
+    });
+  });
+
+  visibles = computed(() => {
+    const desde = this.pagina() * this.tamano;
+    return this.filtradas().slice(desde, desde + this.tamano);
+  });
+
+  // Modal "nuevo abonado"
+  modalAbierto = signal(false);
+  guardando = signal(false);
+  errorModal = signal('');
+  matricula = signal('');
+  fechaIni = signal(aIsoFecha(new Date()));
+  fechaFin = signal('');
 
   ngOnInit(): void {
-    this.fechaIni = new Date().toISOString().slice(0, 10);
-    this.fechaFin = this.fechaIni;
     this.cargar();
   }
 
   cargar(): void {
-    this.error = '';
-    this.cargando = true;
+    this.cargando.set(true);
+    this.error.set('');
     this.servicio.listar().subscribe({
-      next: datos => { this.abonados = datos ?? []; this.pagina = Math.min(this.pagina, this.totalPaginas); this.cargando = false; },
-      error: (fallo: HttpErrorResponse) => {
-        this.cargando = false;
-        if (fallo.status === 404) this.error = 'El backend todavía no tiene disponible el listado de abonados.';
-        else this.error = 'No se ha podido cargar el listado de abonados.';
+      next: lista => {
+        this.todos.set(lista);
+        this.cargando.set(false);
+      },
+      error: fallo => {
+        this.error.set(mensajeError(fallo, 'No se han podido cargar los abonados.'));
+        this.cargando.set(false);
       }
     });
   }
 
-  crear(): void {
-    this.error = '';
-    this.mensaje = '';
-    const matricula = this.matricula.trim().toUpperCase();
+  elegirPestana(valor: '' | Estado): void {
+    this.pestana.set(valor);
+    this.pagina.set(0);
+  }
+
+  buscar(texto: string): void {
+    this.busqueda.set(texto);
+    this.pagina.set(0);
+  }
+
+  etiqueta(e: Estado): string {
+    return { activo: 'Activo', porVencer: 'Por vencer', vencido: 'Vencido', proximo: 'Próximo' }[e];
+  }
+
+  clase(e: Estado): string {
+    return { activo: 'insignia-verde', porVencer: 'insignia-ambar', vencido: 'insignia-rojo', proximo: 'insignia-azul' }[e];
+  }
+
+  abrirModal(): void {
+    this.matricula.set('');
+    this.fechaIni.set(aIsoFecha(new Date()));
+    const fin = new Date();
+    fin.setFullYear(fin.getFullYear() + 1);
+    this.fechaFin.set(aIsoFecha(fin));
+    this.errorModal.set('');
+    this.modalAbierto.set(true);
+  }
+
+  guardar(): void {
+    const matricula = this.matricula().trim().toUpperCase();
     if (!/^[0-9]{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(matricula)) {
-      this.error = 'Introduce una matrícula válida, por ejemplo 1234BCD.';
+      this.errorModal.set('La matrícula debe tener 4 números y 3 consonantes (ej. 1234BCD).');
       return;
     }
-    if (!this.fechaIni || !this.fechaFin || this.fechaIni > this.fechaFin) {
-      this.error = 'La fecha de inicio no puede ser posterior a la fecha de fin.';
+    if (!this.fechaIni() || !this.fechaFin() || this.fechaFin() < this.fechaIni()) {
+      this.errorModal.set('La fecha de fin debe ser posterior a la de inicio.');
       return;
     }
-    this.guardando = true;
-    this.servicio.crear({ matricula, fechaIni: this.fechaIni, fechaFin: this.fechaFin }).subscribe({
-      next: nuevo => {
-        this.mensaje = 'El abono se ha creado correctamente.';
-        this.matricula = '';
-        this.guardando = false;
-        this.abonados = [nuevo, ...this.abonados.filter(a => a.id !== nuevo.id)];
-        this.pagina = 1;
+
+    this.guardando.set(true);
+    this.errorModal.set('');
+    this.servicio.crear({ matricula, fechaIni: this.fechaIni(), fechaFin: this.fechaFin() }).subscribe({
+      next: () => {
+        this.guardando.set(false);
+        this.modalAbierto.set(false);
+        this.aviso.set('Abonado creado correctamente.');
         this.cargar();
       },
-      error: (fallo: HttpErrorResponse) => {
-        this.error = fallo.error?.detail ?? fallo.error?.message ?? 'No se ha podido crear el abono.';
-        this.guardando = false;
+      error: fallo => {
+        this.guardando.set(false);
+        this.errorModal.set(mensajeError(fallo, 'No se ha podido crear el abonado.'));
       }
     });
+  }
+
+  exportar(): void {
+    descargarCsv(
+      'abonados.csv',
+      ['Matrícula', 'Titulares', 'Inicio', 'Fin', 'Estado'],
+      this.filtradas().map(f => [f.matricula, f.titulares.join(', '), f.fechaIni, f.fechaFin, this.etiqueta(f.estado)])
+    );
   }
 }

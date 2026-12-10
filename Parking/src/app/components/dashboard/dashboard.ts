@@ -1,69 +1,102 @@
 
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 
 import { PlazaServicio } from '../../services/plazaServicio';
+import { InformeServicio } from '../../services/informeServicio';
+import { TicketServicio } from '../../services/ticketServicio';
 import { Plaza } from '../../models/plaza';
+import { OcupacionPlanta } from '../../models/api';
+import { capitalizar, euros, fechaHora, finDelDia, inicioDelDia } from '../../util/formato';
+import { mensajeError } from '../../util/errores';
+import { Icono } from '../compartido/icono';
+
+interface Movimiento {
+  matricula: string;
+  tipo: 'Entrada' | 'Salida';
+  hora: string;
+  plaza: number;
+  estado: string;
+}
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
+  imports: [RouterLink, Icono],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
 export class Dashboard implements OnInit {
 
-  plazas: Plaza[] = [];
+  private plazaServicio = inject(PlazaServicio);
+  private informes = inject(InformeServicio);
+  private tickets = inject(TicketServicio);
 
-  totalPlazas = 0;
-  plazasOcupadas = 0;
-  plazasLibres = 0;
-  plazasBloqueadas = 0;
+  readonly euros = euros;
+  readonly fechaHora = fechaHora;
 
-  cargando = true;
-  error = '';
+  plazas = signal<Plaza[]>([]);
+  ocupacion = signal<OcupacionPlanta[]>([]);
+  ingresosHoy = signal(0);
+  entradasHoy = signal(0);
+  movimientos = signal<Movimiento[]>([]);
 
-  constructor(
-    private plazaServicio: PlazaServicio,
-    private detector: ChangeDetectorRef
-  ) {}
+  cargando = signal(true);
+  error = signal('');
+
+  total = computed(() => this.plazas().length);
+  ocupadas = computed(() => this.plazas().filter(p => p.estado === 'ocupada').length);
+  libres = computed(() => this.plazas().filter(p => p.estado === 'libre').length);
+  bloqueadas = computed(() => this.plazas().filter(p => p.estado === 'bloqueada').length);
+  porcentaje = computed(() => this.total() > 0 ? Math.round(this.ocupadas() / this.total() * 100) : 0);
+
+  fechaLarga = capitalizar(new Date().toLocaleDateString('es-ES', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  }));
 
   ngOnInit(): void {
-    this.obtenerPlazas();
+    this.cargar();
   }
 
-  obtenerPlazas(): void {
-    this.plazaServicio.obtenerPlazas().subscribe({
+  parte(cantidad: number): number {
+    return this.total() > 0 ? cantidad / this.total() * 100 : 0;
+  }
 
-      next: (respuesta) => {
+  cargar(): void {
+    this.cargando.set(true);
+    this.error.set('');
 
-        this.plazas = respuesta.content;
+    forkJoin({
+      plazas: this.plazaServicio.obtenerPlazas(),
+      ocupacion: this.informes.ocupacion(),
+      recaudacion: this.informes.recaudacion(inicioDelDia(), finDelDia()),
+      entradas: this.tickets.listar({ desde: inicioDelDia(), size: 1 }),
+      recientes: this.tickets.listar({ size: 12 })
+    }).subscribe({
+      next: datos => {
+        this.plazas.set(datos.plazas.content);
+        this.ocupacion.set([...datos.ocupacion].sort((a, b) => b.planta - a.planta));
+        this.ingresosHoy.set(datos.recaudacion.reduce((suma, dia) => suma + dia.recaudacion, 0));
+        this.entradasHoy.set(datos.entradas.totalElements);
 
-        this.totalPlazas = this.plazas.length;
+        // Cada ticket genera una entrada y, si está pagado, también una salida
+        const lista: Movimiento[] = [];
+        for (const t of datos.recientes.content) {
+          lista.push({ matricula: t.matricula, tipo: 'Entrada', hora: t.horaEntrada, plaza: t.numeroPlaza, estado: t.estado });
+          if (t.horaSalida) {
+            lista.push({ matricula: t.matricula, tipo: 'Salida', hora: t.horaSalida, plaza: t.numeroPlaza, estado: t.estado });
+          }
+        }
+        lista.sort((a, b) => b.hora.localeCompare(a.hora));
+        this.movimientos.set(lista.slice(0, 6));
 
-        this.plazasOcupadas = this.plazas.filter(
-          plaza => plaza.estado === 'ocupada'
-        ).length;
-
-        this.plazasLibres = this.plazas.filter(
-          plaza => plaza.estado === 'libre'
-        ).length;
-
-        this.plazasBloqueadas = this.plazas.filter(
-          plaza => plaza.estado === 'bloqueada'
-        ).length;
-
-        this.cargando = false;
-        this.detector.markForCheck();
+        this.cargando.set(false);
       },
-
-      error: () => {
-
-        this.error = 'No se han podido cargar las plazas del parking.';
-        this.cargando = false;
-
-        this.detector.markForCheck();
+      error: fallo => {
+        this.error.set(mensajeError(fallo, 'No se han podido cargar los datos del parking.'));
+        this.cargando.set(false);
       }
-
     });
   }
 }

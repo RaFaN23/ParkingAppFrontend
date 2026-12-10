@@ -4,6 +4,12 @@ export interface PeticionLogin {
   password: string;
 }
 
+export interface PeticionRegistro {
+  nombre: string;
+  email: string;
+  password: string;
+}
+
 export interface RespuestaLogin {
   token: string;
   tipo: string;

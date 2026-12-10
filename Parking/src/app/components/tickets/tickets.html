@@ -1,64 +1,104 @@
+
 <div class="pagina">
-  <div class="encabezado-pagina">
-    <h2>Tickets</h2>
-    <p>Consulta y filtra los tickets registrados en el aparcamiento.</p>
-  </div>
 
-  <section class="panel">
-    <h3>Buscar tickets</h3>
-    <div class="fila-formulario">
-      <div class="campo">
-        <label for="matricula">Matrícula</label>
-        <input id="matricula" [(ngModel)]="matricula" placeholder="1234BCD">
-      </div>
-      <div class="campo">
-        <label for="estado">Estado</label>
-        <select id="estado" [(ngModel)]="estado">
-          <option value="">Todos</option>
-          <option value="ACTIVO">Activo</option>
-          <option value="PAGADO">Pagado</option>
-        </select>
-      </div>
-      <button class="boton" type="button" (click)="pagina = 0; buscar()">Buscar</button>
-      <button class="boton" type="button" (click)="limpiar()">Limpiar</button>
+  <div class="pagina-cabecera">
+    <div>
+      <h1>Tickets</h1>
+      <p>Consulta, gestiona y emite tickets de estacionamiento.</p>
     </div>
-  </section>
-
-  <section class="panel">
-    <div class="cabecera-listado">
-      <h3>Listado de tickets <span class="texto-secundario">({{ totalTickets }} registros)</span></h3>
-      <button class="boton" type="button" (click)="buscar()" [disabled]="cargando">
-        <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+    <div class="acciones">
+      <button type="button" class="boton boton-primario" (click)="entradaAbierta.set(true)">
+        <app-icono nombre="mas" [tamano]="16" /> Emitir ticket
       </button>
     </div>
-    @if (cargando) { <p class="texto-secundario">Cargando tickets...</p> }
-    @if (error) { <p class="mensaje error">{{ error }}</p> }
-    @if (!cargando && !error && tickets.length === 0) { <p class="texto-secundario">No hay tickets que coincidan con la búsqueda.</p> }
-    @if (tickets.length > 0) {
-      <div class="tabla-contenedor">
-        <table>
-          <thead><tr><th>ID</th><th>Matrícula</th><th>Entrada</th><th>Salida</th><th>Plaza</th><th>Estado</th><th>Minutos</th><th>Importe</th></tr></thead>
-          <tbody>
-            @for (ticket of tickets; track ticket.id) {
-              <tr>
-                <td>#{{ ticket.id }}</td><td>{{ ticket.matricula }}</td>
-                <td>{{ fecha(ticket.horaEntrada) }}</td><td>{{ fecha(ticket.horaSalida) }}</td>
-                <td>{{ ticket.numeroPlaza }}</td>
-                <td><span class="estado" [class.activo]="ticket.estado === 'ACTIVO'" [class.pagado]="ticket.estado === 'PAGADO'">{{ ticket.estado }}</span></td>
-                <td>{{ ticket.minutos ?? 0 }}</td><td>{{ (ticket.importe ?? 0) | number:'1.2-2' }} €</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <div class="paginacion">
-        <button class="boton" type="button" (click)="cambiarPagina(-1)" [disabled]="pagina === 0">Anterior</button>
-        @for (numero of paginasVisibles(); track numero) {
-          <button class="boton boton-pagina" type="button" (click)="irPagina(numero)" [class.pagina-actual]="pagina === numero">{{ numero + 1 }}</button>
-        }
-        <span>Página {{ pagina + 1 }} de {{ totalPaginas || 1 }}</span>
-        <button class="boton" type="button" (click)="cambiarPagina(1)" [disabled]="pagina + 1 >= totalPaginas">Siguiente</button>
-      </div>
+  </div>
+
+  <div class="rejilla-kpi">
+    <div class="kpi">
+      <span class="kpi-etiqueta">Tickets emitidos</span>
+      <span class="kpi-valor">{{ totalEmitidos() }}</span>
+      <span class="kpi-detalle">Histórico completo</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">En estancia</span>
+      <span class="kpi-valor">{{ totalActivos() }}</span>
+      <span class="kpi-detalle">Vehículos dentro del parking</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-etiqueta">Pagados</span>
+      <span class="kpi-valor">{{ totalPagados() }}</span>
+      <span class="kpi-detalle">Cobros completados</span>
+    </div>
+  </div>
+
+  <div class="tarjeta">
+
+    <div class="tarjeta-cabecera">
+      <h2>Todos los tickets</h2>
+      <span>{{ total() }} tickets</span>
+    </div>
+
+    <div class="pestanas">
+      <button type="button" [class.activa]="pestana() === ''" (click)="elegirPestana('')">Todos</button>
+      <button type="button" [class.activa]="pestana() === 'ACTIVO'" (click)="elegirPestana('ACTIVO')">En estancia</button>
+      <button type="button" [class.activa]="pestana() === 'PAGADO'" (click)="elegirPestana('PAGADO')">Pagados</button>
+    </div>
+
+    <form class="barra-filtros" (ngSubmit)="filtrar()">
+      <input type="search" name="matricula" placeholder="Buscar por matrícula exacta (1234ABC)"
+             [ngModel]="matricula()" (ngModelChange)="matricula.set($event)" />
+      <input type="date" name="desde" title="Entrada desde" [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
+      <input type="date" name="hasta" title="Entrada hasta" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
+      <button type="submit" class="boton boton-secundario">Filtrar</button>
+      <button type="button" class="boton boton-secundario" (click)="limpiar()">Limpiar</button>
+      <button type="button" class="boton boton-secundario" (click)="exportar()" [disabled]="filas().length === 0">
+        <app-icono nombre="descarga" [tamano]="16" /> Exportar
+      </button>
+    </form>
+
+    @if (error()) { <div class="aviso-error">{{ error() }}</div> }
+
+    @if (cargando()) {
+      <p class="aviso">Cargando tickets...</p>
+    } @else if (filas().length === 0) {
+      <p class="aviso">No hay tickets con estos filtros.</p>
+    } @else {
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Ticket / Matrícula</th><th>Entrada</th><th>Duración</th><th>Importe</th><th>Estado</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of filas(); track t.id) {
+            <tr>
+              <td class="matricula">{{ numeroTicket(t.id) }} · {{ t.matricula }}</td>
+              <td>{{ fechaHora(t.horaEntrada) }}</td>
+              <td>{{ tiempo(t) }}</td>
+              <td>{{ t.estado === 'PAGADO' ? euros(t.importe) : 'En curso' }}</td>
+              <td>
+                <span class="insignia" [class.insignia-verde]="t.estado === 'PAGADO'" [class.insignia-ambar]="t.estado !== 'PAGADO'">
+                  {{ t.estado === 'PAGADO' ? 'Pagado' : 'En estancia' }}
+                </span>
+              </td>
+              <td class="derecha">
+                <button type="button" class="enlace" (click)="verDetalle(t.id)">Ver detalle</button>
+                @if (t.estado !== 'PAGADO') {
+                  &nbsp;·&nbsp;<button type="button" class="enlace" (click)="cobrar(t.matricula)">Cobrar</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     }
-  </section>
+
+    <app-paginacion [pagina]="pagina()" [tamano]="tamano" [total]="total()" etiqueta="tickets" (cambiar)="irAPagina($event)" />
+
+  </div>
+
 </div>
+
+<app-form-entrada [abierto]="entradaAbierta()" (cerrar)="entradaAbierta.set(false)" (hecho)="cargarTodo()" />
+<app-form-salida [abierto]="salidaAbierta()" [matriculaInicial]="matriculaSalida()" (cerrar)="salidaAbierta.set(false)" (hecho)="cargarTodo()" />
+<app-detalle-ticket [abierto]="detalleAbierto()" [idTicket]="idDetalle()" (cerrar)="detalleAbierto.set(false)" (cambiado)="cargarTodo()" />

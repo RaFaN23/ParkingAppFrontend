@@ -1,51 +1,136 @@
 <div class="pagina">
-  <div class="encabezado-pagina">
-    <h2>Tarifas</h2>
-    <p>Consulta el histórico y registra nuevas tarifas para las próximas entradas.</p>
-  </div>
 
-  <section class="panel">
-    <h3>Crear nueva tarifa</h3>
-    <form class="fila-formulario" (ngSubmit)="crear()">
-      <div class="campo"><label for="cortesia">Minutos de cortesía</label><input id="cortesia" name="cortesia" type="number" min="0" [(ngModel)]="minCortesia" required></div>
-      <div class="campo"><label for="precio">Precio por minuto (€)</label><input id="precio" name="precio" type="number" min="0" step="0.01" [(ngModel)]="precioPorMin" required></div>
-      <div class="campo"><label for="tope">Tope máximo diario (€)</label><input id="tope" name="tope" type="number" min="0.01" step="0.01" [(ngModel)]="topeMaximo" required></div>
-      <div class="campo"><label for="fecha">Fecha de aplicación</label><input id="fecha" name="fecha" type="date" [(ngModel)]="fechaAplica" required></div>
-      <button class="boton" type="submit" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Guardar tarifa' }}</button>
-    </form>
-    @if (mensaje) { <p class="mensaje">{{ mensaje }}</p> }
-    @if (error) { <p class="mensaje error">{{ error }}</p> }
-  </section>
-
-  <section class="panel">
-    <div class="cabecera-listado">
-      <h3>Tarifas registradas</h3>
-      <button class="boton" type="button" (click)="cargar()" [disabled]="cargando">
-        <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+  <div class="pagina-cabecera">
+    <div>
+      <h1>Tarifas</h1>
+      <p>Precios del estacionamiento y su calendario de aplicación.</p>
+    </div>
+    <div class="acciones">
+      <button type="button" class="boton boton-primario" (click)="abrirModal()">
+        <app-icono nombre="mas" [tamano]="16" /> Nueva tarifa
       </button>
     </div>
-    @if (cargando) { <p class="texto-secundario">Cargando tarifas...</p> }
-    @if (!cargando && tarifas.length === 0) { <p class="texto-secundario">No hay tarifas registradas.</p> }
-    @if (tarifas.length > 0) {
-      <div class="tabla-contenedor">
-        <table>
-          <thead><tr><th>ID</th><th>Minutos cortesía</th><th>Precio/minuto</th><th>Tope máximo</th><th>Fecha de aplicación</th></tr></thead>
+  </div>
+
+  @if (aviso()) { <div class="aviso-ok">{{ aviso() }}</div> }
+  @if (error()) { <div class="aviso-error">{{ error() }}</div> }
+
+  @if (cargando()) {
+    <p class="aviso">Cargando tarifas...</p>
+  } @else {
+
+    <div class="tarifas-3">
+      <div class="tarifa">
+        <span class="rotulo">Anterior</span>
+        @if (anterior(); as t) {
+          <span class="precio">{{ euros(t.precioPorMin) }}<small> / min</small></span>
+          <ul>
+            <li><span>Por hora</span><strong>{{ euros(porHora(t)) }}</strong></li>
+            <li><span>Cortesía</span><strong>{{ t.minCortesia }} min</strong></li>
+            <li><span>Tope máximo</span><strong>{{ euros(t.topeMaximo) }}</strong></li>
+            <li><span>Aplicada desde</span><strong>{{ fechaCorta(t.fechaAplica) }}</strong></li>
+          </ul>
+        } @else {
+          <p class="vacia">No hay tarifas anteriores.</p>
+        }
+      </div>
+
+      <div class="tarifa destacada">
+        <span class="rotulo">Vigente hoy</span>
+        @if (vigente(); as t) {
+          <span class="precio">{{ euros(t.precioPorMin) }}<small> / min</small></span>
+          <ul>
+            <li><span>Por hora</span><strong>{{ euros(porHora(t)) }}</strong></li>
+            <li><span>Cortesía</span><strong>{{ t.minCortesia }} min</strong></li>
+            <li><span>Tope máximo</span><strong>{{ euros(t.topeMaximo) }}</strong></li>
+            <li><span>Aplicada desde</span><strong>{{ fechaCorta(t.fechaAplica) }}</strong></li>
+          </ul>
+        } @else {
+          <p class="vacia">No hay ninguna tarifa vigente.</p>
+        }
+      </div>
+
+      <div class="tarifa">
+        <span class="rotulo">Próxima</span>
+        @if (proxima(); as t) {
+          <span class="precio">{{ euros(t.precioPorMin) }}<small> / min</small></span>
+          <ul>
+            <li><span>Por hora</span><strong>{{ euros(porHora(t)) }}</strong></li>
+            <li><span>Cortesía</span><strong>{{ t.minCortesia }} min</strong></li>
+            <li><span>Tope máximo</span><strong>{{ euros(t.topeMaximo) }}</strong></li>
+            <li><span>Se aplica el</span><strong>{{ fechaCorta(t.fechaAplica) }}</strong></li>
+          </ul>
+        } @else {
+          <p class="vacia">No hay ninguna tarifa programada.</p>
+        }
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <div class="tarjeta-cabecera">
+        <h2>Historial de tarifas</h2>
+        <span>{{ filas().length }} tarifas</span>
+      </div>
+
+      @if (filas().length === 0) {
+        <p class="aviso">Todavía no hay tarifas.</p>
+      } @else {
+        <table class="tabla">
+          <thead>
+            <tr><th>Aplica desde</th><th>Precio/min</th><th>Precio/hora</th><th>Cortesía</th><th>Tope máximo</th><th>Estado</th></tr>
+          </thead>
           <tbody>
-            @for (tarifa of tarifasVisibles; track tarifa.idTarifa) {
-              <tr><td>#{{ tarifa.idTarifa }}</td><td>{{ tarifa.minCortesia }}</td><td>{{ tarifa.precioPorMin | number:'1.2-2' }} €</td><td>{{ tarifa.topeMaximo | number:'1.2-2' }} €</td><td>{{ tarifa.fechaAplica }}</td></tr>
+            @for (f of filas(); track f.idTarifa) {
+              <tr>
+                <td class="matricula">{{ fechaCorta(f.fechaAplica) }}</td>
+                <td>{{ euros(f.precioPorMin) }}</td>
+                <td>{{ euros(porHora(f)) }}</td>
+                <td>{{ f.minCortesia }} min</td>
+                <td>{{ euros(f.topeMaximo) }}</td>
+                <td><span [class]="'insignia ' + clase(f.situacion)">{{ etiqueta(f.situacion) }}</span></td>
+              </tr>
             }
           </tbody>
         </table>
-      </div>
-      @if (totalPaginas > 1) {
-        <div class="paginacion">
-          <button class="boton" type="button" (click)="cambiarPagina(pagina - 1)" [disabled]="pagina === 1">Anterior</button>
-          @for (numero of paginas(); track numero) {
-            <button class="boton boton-pagina" type="button" (click)="cambiarPagina(numero)" [class.pagina-actual]="pagina === numero">{{ numero }}</button>
-          }
-          <button class="boton" type="button" (click)="cambiarPagina(pagina + 1)" [disabled]="pagina === totalPaginas">Siguiente</button>
-        </div>
       }
-    }
-  </section>
+    </div>
+  }
+
+  <app-modal [abierto]="modalAbierto()" titulo="Nueva tarifa" (cerrar)="modalAbierto.set(false)">
+    <form (ngSubmit)="guardar()">
+      @if (errorModal()) { <div class="aviso-error">{{ errorModal() }}</div> }
+
+      <div class="fila-campos">
+        <div class="campo">
+          <label for="cortesia">Minutos de cortesía</label>
+          <input id="cortesia" name="cortesia" type="number" min="0" step="1"
+                 [ngModel]="minCortesia()" (ngModelChange)="minCortesia.set($event)" />
+        </div>
+        <div class="campo">
+          <label for="precio">Precio por minuto (€)</label>
+          <input id="precio" name="precio" type="number" min="0" step="0.001"
+                 [ngModel]="precioPorMin()" (ngModelChange)="precioPorMin.set($event)" />
+        </div>
+      </div>
+      <div class="fila-campos">
+        <div class="campo">
+          <label for="tope">Tope máximo (€)</label>
+          <input id="tope" name="tope" type="number" min="0.01" step="0.01"
+                 [ngModel]="topeMaximo()" (ngModelChange)="topeMaximo.set($event)" />
+          <small>Importe máximo que se cobrará por estancia.</small>
+        </div>
+        <div class="campo">
+          <label for="fecha">Se aplica desde</label>
+          <input id="fecha" name="fecha" type="date"
+                 [ngModel]="fechaAplica()" (ngModelChange)="fechaAplica.set($event)" />
+          <small>Si es una fecha futura quedará programada.</small>
+        </div>
+      </div>
+
+      <button type="submit" class="boton boton-primario boton-ancho" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando...' : 'Crear tarifa' }}
+      </button>
+    </form>
+  </app-modal>
+
 </div>
