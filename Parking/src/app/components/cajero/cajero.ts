@@ -1,10 +1,8 @@
 
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { EMPTY, Subject, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { TicketServicio } from '../../services/ticketServicio';
 import { PromocionServicio } from '../../services/promocionServicio';
@@ -15,15 +13,11 @@ import {
 import { duracion, euros, fechaHora, numeroTicket } from '../../util/formato';
 import { calcularImporte, matriculaValida, minutosDesde, normalizarMatricula } from '../../util/importe';
 import { mensajeError } from '../../util/errores';
-import { sondeo } from '../../util/sondeo';
 import { Icono } from '../compartido/icono';
 
 /**
- * Cajero (OPERADOR): consulta el importe en curso de un vehículo, aplica promociones y cobra.
- *
- * Pantalla que se actualiza sola: mientras hay un ticket abierto, el importe se vuelve a pedir
- * al servidor cada 5 s (los minutos van subiendo y el importe con ellos). La lista de vehículos
- * dentro se refresca cada 10 s.
+ * Cajero (OPERADOR): consulta el importe en curso, aplica promociones y cobra.
+ * Se actualiza solo: el importe cada 5 s y la lista de vehículos cada 10 s.
  */
 @Component({
   selector: 'app-cajero',
@@ -32,7 +26,7 @@ import { Icono } from '../compartido/icono';
   templateUrl: './cajero.html',
   styleUrl: './cajero.css'
 })
-export class Cajero implements OnInit {
+export class Cajero implements OnInit, OnDestroy {
 
   private tickets = inject(TicketServicio);
   private promos = inject(PromocionServicio);
@@ -43,51 +37,48 @@ export class Cajero implements OnInit {
   readonly fechaHora = fechaHora;
   readonly numeroTicket = numeroTicket;
 
-  /** Periodo de refresco del importe en curso (ms) */
-  private readonly periodoImporte = 5000;
+  private temporizadorImporte?: ReturnType<typeof setInterval>;
+  private temporizadorLista?: ReturnType<typeof setInterval>;
 
-  // ----- búsqueda -----
+  // búsqueda
   matricula = signal('');
   consultando = signal(false);
   error = signal('');
   aviso = signal('');
 
-  // ----- ticket que se está cobrando -----
+  // ticket que se está cobrando
   ticket = signal<TicketDetalle | null>(null);
   importe = signal<ImporteTicket | null>(null);
-  /** Matrícula cuyo importe se refresca solo; null = no hay nada abierto */
+  /** Matrícula cuyo importe se refresca; null = nada abierto */
   seguida = signal<string | null>(null);
   actualizado = signal<Date | null>(null);
   sinConexion = signal(false);
 
-  // ----- promociones -----
+  // promociones
   promociones = signal<Promocion[]>([]);
   idPromocion = signal<number | null>(null);
   aplicando = signal(false);
 
-  // ----- cobro -----
+  // cobro
   confirmando = signal(false);
   cobrando = signal(false);
   pago = signal<PagoTicketRespuesta | null>(null);
 
-  // ----- datos de apoyo -----
+  // datos de apoyo
   tarifa = signal<Tarifa | null>(null);
   pendientes = signal<TicketListado[]>([]);
   totalPendientes = signal(0);
 
-  private recargarPendientes$ = new Subject<void>();
-
-  /** Minutos de promoción ya aplicados al ticket */
   minutosPromo = computed(() =>
     (this.ticket()?.descuentos ?? []).reduce((suma, d) => suma + d.minutosAplicados, 0));
 
-  /** Promociones que todavía se pueden aplicar (el backend rechaza repetir la misma) */
+  /** Promociones aún no aplicadas (el backend rechaza repetirlas) */
   promosDisponibles = computed(() => {
     const aplicadas = new Set((this.ticket()?.descuentos ?? []).map(d => d.nombrePromocion));
     return this.promociones().filter(p => !aplicadas.has(p.nombre));
   });
 
-  /** Importe con las promociones descontadas, calculado aquí con la misma fórmula que el backend */
+  /** Importe con promociones, con la misma fórmula que el backend */
   importeConPromos = computed(() => {
     const i = this.importe();
     const t = this.ticket();
@@ -97,47 +88,38 @@ export class Cajero implements OnInit {
     return calcularImporte(i.minutos, this.minutosPromo(), t.minCortesia, t.precioPorMin, this.tarifa()?.topeMaximo);
   });
 
-  /** Lo que se espera cobrar: sin promociones es el importe exacto del servidor; con ellas, la estimación local */
+  /** Sin promociones, el importe del servidor; con ellas, la estimación local */
   totalPrevisto = computed(() =>
     this.minutosPromo() === 0 ? (this.importe()?.importe ?? 0) : (this.importeConPromos() ?? 0));
 
-  constructor() {
-
-    // Refresco automático del importe en curso. Cada vez que cambia la matrícula seguida, switchMap
-    // cancela el sondeo anterior y arranca otro (o lo para si ya no hay nada abierto).
-    toObservable(this.seguida).pipe(
-      switchMap(matricula => matricula === null
-        ? EMPTY
-        : sondeo(this.periodoImporte, () => this.tickets.importeActual(matricula), {
-            inmediato: false,
-            alError: fallo => this.alFallarElRefresco(fallo)
-          })),
-      takeUntilDestroyed()
-    ).subscribe(importe => {
-      this.importe.set(importe);
-      this.actualizado.set(new Date());
-      this.sinConexion.set(false);
-    });
-
-    // Vehículos dentro, para elegir uno con un clic
-    sondeo(10000, () => this.tickets.listar({ estado: 'ACTIVO', size: 8, sort: 'horaEntrada,desc' }), {
-      disparador: this.recargarPendientes$
-    }).pipe(takeUntilDestroyed()).subscribe(pagina => {
-      this.pendientes.set(pagina.content);
-      this.totalPendientes.set(pagina.totalElements);
-    });
-  }
-
   ngOnInit(): void {
-    // Datos que no cambian durante el cobro: se piden una vez. Si fallan, el cajero sigue funcionando.
+    // Datos que no cambian durante el cobro: se piden una vez
     this.promos.listar().subscribe({ next: lista => this.promociones.set(lista) });
     this.tarifas.vigente().subscribe({ next: tarifa => this.tarifa.set(tarifa) });
+
+    // Vehículos dentro, para elegir uno con un clic (se refresca cada 10 s)
+    this.cargarPendientes();
+    this.temporizadorLista = setInterval(() => this.cargarPendientes(), 10000);
 
     // Desde la barrera se llega con ?matricula=1234BCD
     const deLaUrl = this.ruta.snapshot.queryParamMap.get('matricula');
     if (deLaUrl) {
       this.consultar(deLaUrl);
     }
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.temporizadorImporte);
+    clearInterval(this.temporizadorLista);
+  }
+
+  private cargarPendientes(): void {
+    this.tickets.listar({ estado: 'ACTIVO', size: 8, sort: 'horaEntrada,desc' }).subscribe({
+      next: pagina => {
+        this.pendientes.set(pagina.content);
+        this.totalPendientes.set(pagina.totalElements);
+      }
+    });
   }
 
   escribirMatricula(valor: string): void {
@@ -152,7 +134,7 @@ export class Cajero implements OnInit {
     return duracion(minutosDesde(t.horaEntrada));
   }
 
-  // ---------------------------------------------------------------- consulta
+  // consulta
 
   consultar(matricula: string = this.matricula()): void {
     const m = normalizarMatricula(matricula);
@@ -166,46 +148,70 @@ export class Cajero implements OnInit {
     this.limpiarTicket();
     this.consultando.set(true);
 
-    // Se busca el ticket activo (para conocer su id y sus promociones) y el importe en curso a la vez
-    forkJoin({
-      pagina: this.tickets.listar({ estado: 'ACTIVO', matricula: m, size: 1 }),
-      importe: this.tickets.importeActual(m)
-    }).pipe(
-      switchMap(r => {
-        const id = r.pagina.content[0]?.id;
-        return id === undefined
-          ? of(null)
-          : this.tickets.detalle(id).pipe(map(detalle => ({ detalle, importe: r.importe })));
-      })
-    ).subscribe({
-      next: r => {
-        this.consultando.set(false);
-        if (r === null) {
+    // 1) ticket activo de la matrícula, 2) su detalle (promociones), 3) importe en curso
+    this.tickets.listar({ estado: 'ACTIVO', matricula: m, size: 1 }).subscribe({
+      next: pagina => {
+        const id = pagina.content[0]?.id;
+        if (id === undefined) {
+          this.consultando.set(false);
           this.error.set('No hay ningún ticket activo con esa matrícula.');
           return;
         }
-        this.ticket.set(r.detalle);
-        this.importe.set(r.importe);
-        this.actualizado.set(new Date());
-        this.seguida.set(m);           // a partir de aquí el importe se refresca solo
+        this.cargarDetalleEImporte(id, m);
       },
-      error: fallo => {
-        this.consultando.set(false);
-        this.error.set(this.esNoEncontrado(fallo)
-          ? 'No hay ningún ticket activo con esa matrícula.'
-          : mensajeError(fallo, 'No se ha podido consultar el importe.'));
-      }
+      error: fallo => this.alFallarLaConsulta(fallo)
     });
+  }
+
+  private cargarDetalleEImporte(id: number, matricula: string): void {
+    this.tickets.detalle(id).subscribe({
+      next: detalle => {
+        this.tickets.importeActual(matricula).subscribe({
+          next: importe => {
+            this.consultando.set(false);
+            this.ticket.set(detalle);
+            this.importe.set(importe);
+            this.actualizado.set(new Date());
+            this.seguida.set(matricula);
+            this.iniciarRefresco(matricula);
+          },
+          error: fallo => this.alFallarLaConsulta(fallo)
+        });
+      },
+      error: fallo => this.alFallarLaConsulta(fallo)
+    });
+  }
+
+  private alFallarLaConsulta(fallo: unknown): void {
+    this.consultando.set(false);
+    this.error.set(this.esNoEncontrado(fallo)
+      ? 'No hay ningún ticket activo con esa matrícula.'
+      : mensajeError(fallo, 'No se ha podido consultar el importe.'));
+  }
+
+  /** Mientras hay un ticket abierto, el importe se vuelve a pedir cada 5 s */
+  private iniciarRefresco(matricula: string): void {
+    clearInterval(this.temporizadorImporte);
+    this.temporizadorImporte = setInterval(() => {
+      this.tickets.importeActual(matricula).subscribe({
+        next: importe => {
+          this.importe.set(importe);
+          this.actualizado.set(new Date());
+          this.sinConexion.set(false);
+        },
+        error: fallo => this.alFallarElRefresco(fallo)
+      });
+    }, 5000);
   }
 
   private alFallarElRefresco(fallo: unknown): void {
     if (this.esNoEncontrado(fallo)) {
-      // El ticket ya no está activo: alguien lo ha cobrado en otra caja
+      // ya no está activo: se habrá cobrado en otra caja
       this.limpiarTicket();
       this.error.set('Este ticket ya no está activo: puede que se haya cobrado en otra caja.');
-      this.recargarPendientes$.next();
+      this.cargarPendientes();
     } else {
-      this.sinConexion.set(true);      // se reintenta solo en el siguiente ciclo
+      this.sinConexion.set(true);
     }
   }
 
@@ -213,7 +219,7 @@ export class Cajero implements OnInit {
     return fallo instanceof HttpErrorResponse && fallo.status === 404;
   }
 
-  // ---------------------------------------------------------------- promociones
+  // promociones
 
   aplicarPromocion(): void {
     const t = this.ticket();
@@ -226,15 +232,22 @@ export class Cajero implements OnInit {
     this.error.set('');
     this.aviso.set('');
 
-    this.tickets.aplicarPromocion(t.id, idPromocion).pipe(
-      switchMap(() => this.tickets.detalle(t.id))
-    ).subscribe({
-      next: detalle => {
-        this.aplicando.set(false);
-        this.ticket.set(detalle);
-        this.idPromocion.set(null);
-        this.confirmando.set(false);     // el total ha cambiado: hay que confirmar de nuevo
-        this.aviso.set('Promoción aplicada.');
+    this.tickets.aplicarPromocion(t.id, idPromocion).subscribe({
+      next: () => {
+        // se vuelve a pedir el detalle para ver el descuento aplicado
+        this.tickets.detalle(t.id).subscribe({
+          next: detalle => {
+            this.aplicando.set(false);
+            this.ticket.set(detalle);
+            this.idPromocion.set(null);
+            this.confirmando.set(false);     // el total ha cambiado: hay que confirmar de nuevo
+            this.aviso.set('Promoción aplicada.');
+          },
+          error: fallo => {
+            this.aplicando.set(false);
+            this.error.set(mensajeError(fallo, 'No se ha podido recargar el ticket.'));
+          }
+        });
       },
       error: fallo => {
         this.aplicando.set(false);
@@ -243,7 +256,7 @@ export class Cajero implements OnInit {
     });
   }
 
-  // ---------------------------------------------------------------- cobro
+  // cobro
 
   pedirConfirmacion(): void {
     this.confirmando.set(true);
@@ -268,7 +281,7 @@ export class Cajero implements OnInit {
         this.cobrando.set(false);
         this.limpiarTicket();
         this.pago.set(pago);
-        this.recargarPendientes$.next();
+        this.cargarPendientes();
       },
       error: fallo => {
         this.cobrando.set(false);
@@ -284,8 +297,9 @@ export class Cajero implements OnInit {
     this.matricula.set('');
   }
 
-  /** Deja la pantalla sin ticket abierto y para el refresco automático */
+  /** Deja la pantalla sin ticket y para el refresco */
   private limpiarTicket(): void {
+    clearInterval(this.temporizadorImporte);
     this.seguida.set(null);
     this.ticket.set(null);
     this.importe.set(null);

@@ -1,34 +1,29 @@
 
-import { Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Subject, forkJoin } from 'rxjs';
 
 import { TicketServicio } from '../../services/ticketServicio';
 import { TicketListado } from '../../models/api';
 import {
-  descargarCsv, duracion, euros, fechaDesdeIso, fechaHora, finDelDia, inicioDelDia, numeroTicket
+  duracion, euros, fechaDesdeIso, fechaHora, finDelDia, inicioDelDia, numeroTicket
 } from '../../util/formato';
 import { minutosDesde } from '../../util/importe';
 import { mensajeError } from '../../util/errores';
-import { sondeo } from '../../util/sondeo';
-import { Icono } from '../compartido/icono';
 import { Paginacion } from '../compartido/paginacion';
 import { DetalleTicket } from '../compartido/detalleTicket';
 
 /**
- * Mis tickets (ABONADO). El backend ya filtra por el usuario del token: aquí solo se pide
- * GET /tickets y salen únicamente los tickets de las matrículas del abonado.
- * La lista se refresca sola cada 30 s para que el ticket en curso no se quede desfasado.
+ * Mis tickets (ABONADO). El backend filtra por el usuario del token, así que GET /tickets
+ * solo devuelve los suyos. Se refresca solo cada 30 s.
  */
 @Component({
   selector: 'app-mis-tickets',
   standalone: true,
-  imports: [FormsModule, Icono, Paginacion, DetalleTicket],
+  imports: [FormsModule, Paginacion, DetalleTicket],
   templateUrl: './misTickets.html',
   styleUrl: './misTickets.css'
 })
-export class MisTickets {
+export class MisTickets implements OnInit, OnDestroy {
 
   private ticketServicio = inject(TicketServicio);
 
@@ -38,7 +33,7 @@ export class MisTickets {
 
   readonly tamano = 8;
 
-  // ----- listado y filtros (los filtros viajan como parámetros de la URL) -----
+  // listado y filtros (viajan como parámetros de la URL)
   filas = signal<TicketListado[]>([]);
   total = signal(0);
   pagina = signal(0);
@@ -46,7 +41,7 @@ export class MisTickets {
   desde = signal('');
   hasta = signal('');
 
-  // ----- contadores y ticket en curso -----
+  // contadores y ticket en curso
   totalEmitidos = signal(0);
   totalActivos = signal(0);
   totalPagados = signal(0);
@@ -57,59 +52,66 @@ export class MisTickets {
   error = signal('');
   actualizado = signal<Date | null>(null);
 
-  // ----- detalle -----
+  // detalle
   detalleAbierto = signal(false);
   idDetalle = signal<number | null>(null);
 
-  private recargar$ = new Subject<void>();
+  private temporizador?: ReturnType<typeof setInterval>;
 
   tiempoEnCurso = computed(() => {
     const t = this.enCurso();
     return t ? duracion(minutosDesde(t.horaEntrada, this.ahora())) : '';
   });
 
-  constructor() {
-    // Consulta inicial inmediata, refresco silencioso cada 30 s y consulta al instante cuando
-    // cambia la pestaña, un filtro o la página (recargar$).
-    sondeo(30000, () => this.consulta(), {
-      disparador: this.recargar$,
-      alError: fallo => {
+  ngOnInit(): void {
+    this.cargar();
+    this.temporizador = setInterval(() => this.cargar(), 30000);
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.temporizador);
+  }
+
+  /** Pide la lista y los contadores; se llama al abrir, cada 30 s y al cambiar pestaña, filtro o página. */
+  cargar(): void {
+    this.ticketServicio.listar({
+      estado: this.pestana(),
+      desde: this.desde() ? inicioDelDia(fechaDesdeIso(this.desde())) : undefined,
+      hasta: this.hasta() ? finDelDia(fechaDesdeIso(this.hasta())) : undefined,
+      page: this.pagina(),
+      size: this.tamano
+    }).subscribe({
+      next: respuesta => {
+        this.filas.set(respuesta.content);
+        this.total.set(respuesta.totalElements);
+        this.ahora.set(Date.now());
+        this.actualizado.set(new Date());
+        this.error.set('');
+        this.cargando.set(false);
+      },
+      error: fallo => {
         this.error.set(mensajeError(fallo, 'No se han podido cargar tus tickets.'));
         this.cargando.set(false);
       }
-    }).pipe(takeUntilDestroyed()).subscribe(r => {
-      this.filas.set(r.lista.content);
-      this.total.set(r.lista.totalElements);
-      this.totalEmitidos.set(r.todos.totalElements);
-      this.totalActivos.set(r.activos.totalElements);
-      this.totalPagados.set(r.pagados.totalElements);
-      this.enCurso.set(r.activos.content[0] ?? null);
-      this.ahora.set(Date.now());
-      this.actualizado.set(new Date());
-      this.error.set('');
-      this.cargando.set(false);
     });
-  }
 
-  /** Todas las peticiones de la pantalla en paralelo: una sola espera para el usuario */
-  private consulta() {
-    return forkJoin({
-      lista: this.ticketServicio.listar({
-        estado: this.pestana(),
-        desde: this.desde() ? inicioDelDia(fechaDesdeIso(this.desde())) : undefined,
-        hasta: this.hasta() ? finDelDia(fechaDesdeIso(this.hasta())) : undefined,
-        page: this.pagina(),
-        size: this.tamano
-      }),
-      todos: this.ticketServicio.listar({ size: 1 }),
-      activos: this.ticketServicio.listar({ size: 1, estado: 'ACTIVO' }),
-      pagados: this.ticketServicio.listar({ size: 1, estado: 'PAGADO' })
+    this.ticketServicio.listar({ size: 1 }).subscribe({
+      next: respuesta => this.totalEmitidos.set(respuesta.totalElements)
+    });
+    this.ticketServicio.listar({ size: 1, estado: 'PAGADO' }).subscribe({
+      next: respuesta => this.totalPagados.set(respuesta.totalElements)
+    });
+    this.ticketServicio.listar({ size: 1, estado: 'ACTIVO' }).subscribe({
+      next: respuesta => {
+        this.totalActivos.set(respuesta.totalElements);
+        this.enCurso.set(respuesta.content[0] ?? null);
+      }
     });
   }
 
   private recargar(): void {
     this.cargando.set(true);
-    this.recargar$.next();
+    this.cargar();
   }
 
   elegirPestana(valor: string): void {
@@ -144,15 +146,4 @@ export class MisTickets {
     this.detalleAbierto.set(true);
   }
 
-  exportar(): void {
-    descargarCsv(
-      'mis-tickets.csv',
-      ['Ticket', 'Matrícula', 'Entrada', 'Salida', 'Plaza', 'Minutos', 'Importe', 'Estado'],
-      this.filas().map(t => [
-        numeroTicket(t.id), t.matricula, t.horaEntrada, t.horaSalida ?? '',
-        t.numeroPlaza, t.estado === 'PAGADO' ? t.minutos : minutosDesde(t.horaEntrada),
-        t.estado === 'PAGADO' ? t.importe : '', t.estado
-      ])
-    );
-  }
 }

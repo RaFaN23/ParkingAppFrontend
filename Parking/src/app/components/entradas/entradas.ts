@@ -5,7 +5,7 @@ import { forkJoin } from 'rxjs';
 
 import { TicketServicio } from '../../services/ticketServicio';
 import { TicketListado } from '../../models/api';
-import { descargarCsv, fechaHora, finDelDia, inicioDelDia, numeroTicket } from '../../util/formato';
+import { fechaHora, finDelDia, inicioDelDia, numeroTicket } from '../../util/formato';
 import { mensajeError } from '../../util/errores';
 import { Icono } from '../compartido/icono';
 import { Paginacion } from '../compartido/paginacion';
@@ -114,12 +114,4 @@ export class Entradas implements OnInit {
     this.detalleAbierto.set(true);
   }
 
-  exportar(): void {
-    descargarCsv(
-      'entradas.csv',
-      ['Ticket', 'Matrícula', 'Hora de entrada', 'Plaza', 'Estado'],
-      this.filas().map(t => [numeroTicket(t.id), t.matricula, t.horaEntrada, t.numeroPlaza,
-        t.estado === 'PAGADO' ? 'Completada' : 'En estancia'])
-    );
-  }
 }

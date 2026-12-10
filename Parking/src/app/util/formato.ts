@@ -92,16 +92,3 @@ export function simboloTipoPlaza(tipo: string): string {
 export function capitalizar(texto: string): string {
   return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
 }
-
-// Descarga un CSV con punto y coma (el separador que abre bien Excel en español)
-export function descargarCsv(nombre: string, cabeceras: string[], filas: (string | number)[][]): void {
-  const escapar = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const texto = [cabeceras, ...filas].map(fila => fila.map(escapar).join(';')).join('\n');
-  const blob = new Blob(['﻿' + texto], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const enlace = document.createElement('a');
-  enlace.href = url;
-  enlace.download = nombre;
-  enlace.click();
-  URL.revokeObjectURL(url);
-}

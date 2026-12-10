@@ -6,7 +6,7 @@ import { forkJoin } from 'rxjs';
 import { TicketServicio } from '../../services/ticketServicio';
 import { InformeServicio } from '../../services/informeServicio';
 import { TicketListado } from '../../models/api';
-import { descargarCsv, duracion, euros, fechaHora, finDelDia, numeroTicket } from '../../util/formato';
+import { duracion, euros, fechaHora, finDelDia, numeroTicket } from '../../util/formato';
 import { mensajeError } from '../../util/errores';
 import { Icono } from '../compartido/icono';
 import { Paginacion } from '../compartido/paginacion';
@@ -128,13 +128,4 @@ export class Salidas implements OnInit {
     this.salidaAbierta.set(true);
   }
 
-  exportar(): void {
-    descargarCsv(
-      'salidas.csv',
-      ['Ticket', 'Matrícula', 'Entrada', 'Salida', 'Minutos', 'Importe', 'Estado'],
-      this.filas().map(t => [numeroTicket(t.id), t.matricula, t.horaEntrada, t.horaSalida ?? '',
-        this.minutosDe(t), t.estado === 'PAGADO' ? t.importe : '',
-        t.estado === 'PAGADO' ? 'Pagado' : 'Pendiente de cobro'])
-    );
-  }
 }

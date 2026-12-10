@@ -5,7 +5,7 @@ import { forkJoin } from 'rxjs';
 import { InformeServicio } from '../../services/informeServicio';
 import { OcupacionPlanta, RecaudacionDia } from '../../models/api';
 import {
-  aIsoFecha, descargarCsv, duracion, euros, eurosCortos, fechaCorta, fechaDesdeIso, finDelDia, inicioDelDia
+  aIsoFecha, duracion, euros, eurosCortos, fechaCorta, fechaDesdeIso, finDelDia, inicioDelDia
 } from '../../util/formato';
 import { mensajeError } from '../../util/errores';
 import { Icono } from '../compartido/icono';
@@ -110,11 +110,4 @@ export class Informes implements OnInit {
     return Math.max(3, (Number(d.recaudacion) / this.maximo()) * 100);
   }
 
-  exportar(): void {
-    descargarCsv(
-      `recaudacion_${this.desde()}_${this.hasta()}.csv`,
-      ['Día', 'Tickets cobrados', 'Recaudación'],
-      this.dias().map(d => [d.dia, d.numTickets, Number(d.recaudacion)])
-    );
-  }
 }

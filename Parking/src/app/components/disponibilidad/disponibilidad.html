@@ -48,7 +48,7 @@
         <h2>Plazas libres por planta</h2>
         <div class="filtro">
           <label for="disp-tipo">Tipo</label>
-          <select id="disp-tipo" name="tipo" [ngModel]="tipo()" (ngModelChange)="tipo.set($event)">
+          <select id="disp-tipo" name="tipo" [ngModel]="tipo()" (ngModelChange)="cambiarTipo($event)">
             <option value="">Todos</option>
             @for (t of tipos; track t) {
               <option [value]="t">{{ etiquetaTipo(t) }}</option>

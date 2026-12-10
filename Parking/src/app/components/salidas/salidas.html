@@ -47,9 +47,6 @@
       <input type="search" name="matricula" placeholder="Buscar por matrícula exacta (1234ABC)"
              [ngModel]="matricula()" (ngModelChange)="matricula.set($event)" />
       <button type="submit" class="boton boton-secundario">Buscar</button>
-      <button type="button" class="boton boton-secundario" (click)="exportar()" [disabled]="filas().length === 0">
-        <app-icono nombre="descarga" [tamano]="16" /> Exportar
-      </button>
     </form>
 
     @if (error()) { <div class="aviso-error">{{ error() }}</div> }

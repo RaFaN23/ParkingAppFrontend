@@ -1,13 +1,11 @@
 
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { PlazaServicio } from '../../services/plazaServicio';
-import { Plaza } from '../../models/plaza';
+import { Plaza, PlazaDominio } from '../../models/plaza';
 import { etiquetaTipoPlaza } from '../../util/formato';
 import { mensajeError } from '../../util/errores';
-import { sondeo } from '../../util/sondeo';
 import { Icono } from '../compartido/icono';
 
 @Component({
@@ -17,13 +15,10 @@ import { Icono } from '../compartido/icono';
   templateUrl: './mapaPlazas.html',
   styleUrl: './mapaPlazas.css'
 })
-export class MapaPlazas implements OnInit {
+export class MapaPlazas implements OnInit, OnDestroy {
 
   private plazaServicio = inject(PlazaServicio);
-  private destruccion = inject(DestroyRef);
-
-  // Cada cuántos milisegundos se refresca el mapa solo
-  private readonly periodoRefresco = 15000;
+  private temporizador?: ReturnType<typeof setInterval>;
 
   readonly etiquetaTipo = etiquetaTipoPlaza;
 
@@ -55,11 +50,16 @@ export class MapaPlazas implements OnInit {
   ngOnInit(): void {
     this.cargar();
 
-    // El mapa se actualiza solo: entradas y cobros cambian el estado de las plazas sin que nadie pulse nada.
-    // Es un refresco silencioso (sin pantalla de carga) que respeta la planta y la plaza seleccionadas.
-    sondeo(this.periodoRefresco, () => this.plazaServicio.obtenerPlazas(), { inmediato: false })
-      .pipe(takeUntilDestroyed(this.destruccion))
-      .subscribe(respuesta => this.plazas.set(respuesta.content));
+    // Refresco silencioso cada 15 s: respeta la planta y la plaza seleccionadas
+    this.temporizador = setInterval(() => {
+      this.plazaServicio.obtenerPlazas().subscribe({
+        next: respuesta => this.plazas.set(respuesta.content)
+      });
+    }, 15000);
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.temporizador);
   }
 
   cargar(): void {
@@ -105,11 +105,7 @@ export class MapaPlazas implements OnInit {
   }
 
   simbolo(plaza: Plaza): string {
-    if (plaza.estado === 'ocupada') { return '▬'; }
-    if (plaza.estado === 'bloqueada') { return '×'; }
-    if (plaza.tipo === 'movilidad reducida') { return '♿'; }
-    if (plaza.tipo === 'cargador electrico') { return '⚡'; }
-    return 'P';
+    return PlazaDominio.desdeDto(plaza).simbolo();
   }
 
   textoEstado(estado: string): string {

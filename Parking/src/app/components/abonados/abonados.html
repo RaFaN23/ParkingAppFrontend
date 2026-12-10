@@ -6,9 +6,6 @@
       <p>Vehículos con abono y su periodo de validez.</p>
     </div>
     <div class="acciones">
-      <button type="button" class="boton boton-secundario" (click)="exportar()" [disabled]="filtradas().length === 0">
-        <app-icono nombre="descarga" [tamano]="16" /> Exportar
-      </button>
       <button type="button" class="boton boton-primario" (click)="abrirModal()">
         <app-icono nombre="mas" [tamano]="16" /> Nuevo abonado
       </button>

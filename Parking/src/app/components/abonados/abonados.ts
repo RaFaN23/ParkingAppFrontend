@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 
 import { AbonadoServicio } from '../../services/abonadoServicio';
 import { AbonadoListado } from '../../models/api';
-import { aIsoFecha, descargarCsv, fechaCorta, fechaDesdeIso } from '../../util/formato';
+import { aIsoFecha, fechaCorta, fechaDesdeIso } from '../../util/formato';
 import { mensajeError } from '../../util/errores';
 import { Icono } from '../compartido/icono';
 import { Modal } from '../compartido/modal';
@@ -161,11 +161,4 @@ export class Abonados implements OnInit {
     });
   }
 
-  exportar(): void {
-    descargarCsv(
-      'abonados.csv',
-      ['Matrícula', 'Titulares', 'Inicio', 'Fin', 'Estado'],
-      this.filtradas().map(f => [f.matricula, f.titulares.join(', '), f.fechaIni, f.fechaFin, this.etiqueta(f.estado)])
-    );
-  }
 }

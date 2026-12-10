@@ -1,9 +1,7 @@
 
-import { Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Subject, forkJoin } from 'rxjs';
 
 import { TicketServicio } from '../../services/ticketServicio';
 import { PlazaServicio } from '../../services/plazaServicio';
@@ -12,13 +10,11 @@ import { TIPOS_PLAZA } from '../../models/plaza';
 import { duracion, etiquetaTipoPlaza, fechaHora, inicioDelDia, numeroTicket, simboloTipoPlaza } from '../../util/formato';
 import { matriculaValida, minutosDesde, normalizarMatricula } from '../../util/importe';
 import { mensajeError } from '../../util/errores';
-import { sondeo } from '../../util/sondeo';
 import { Icono } from '../compartido/icono';
 
 /**
- * Barrera de entrada (OPERADOR): registra la entrada de un vehículo por matrícula.
- * El backend asigna la plaza libre automáticamente y devuelve el ticket emitido.
- * A la derecha, los vehículos que están dentro; se actualiza sola cada 10 s.
+ * Barrera de entrada (OPERADOR): registra la entrada por matrícula (el backend asigna la plaza)
+ * y muestra los vehículos dentro, que se actualizan cada 10 s.
  */
 @Component({
   selector: 'app-barrera-entrada',
@@ -27,7 +23,7 @@ import { Icono } from '../compartido/icono';
   templateUrl: './barreraEntrada.html',
   styleUrl: './barreraEntrada.css'
 })
-export class BarreraEntrada {
+export class BarreraEntrada implements OnInit, OnDestroy {
 
   private tickets = inject(TicketServicio);
   private plazas = inject(PlazaServicio);
@@ -38,14 +34,14 @@ export class BarreraEntrada {
   readonly fechaHora = fechaHora;
   readonly numeroTicket = numeroTicket;
 
-  // ----- formulario -----
+  // formulario
   matricula = signal('');
   tipoPlaza = signal('normal');
   enviando = signal(false);
   errorForm = signal('');
   ultimoTicket = signal<EntradaTicketRespuesta | null>(null);
 
-  // ----- datos que se refrescan solos -----
+  // datos que se refrescan solos
   libres = signal<PlazasLibresGrupo[]>([]);
   dentro = signal<TicketListado[]>([]);
   totalDentro = signal(0);
@@ -54,9 +50,9 @@ export class BarreraEntrada {
   errorDatos = signal('');
   actualizado = signal<Date | null>(null);
 
-  private recargar$ = new Subject<void>();
+  private temporizador?: ReturnType<typeof setInterval>;
 
-  /** Plazas libres por tipo, sumando todas las plantas: { normal: 12, 'movilidad reducida': 2, ... } */
+  /** Plazas libres por tipo, sumando todas las plantas */
   libresPorTipo = computed(() => {
     const cuenta: Record<string, number> = {};
     for (const grupo of this.libres()) {
@@ -70,29 +66,44 @@ export class BarreraEntrada {
   matriculaOk = computed(() => matriculaValida(this.matricula()));
   hayHueco = computed(() => (this.libresPorTipo()[this.tipoPlaza()] ?? 0) > 0);
 
-  constructor() {
-    // Una sola consulta combinada cada 10 s (y otra inmediata tras registrar una entrada)
-    sondeo(10000, () => forkJoin({
-      libres: this.plazas.disponibilidad(),
-      dentro: this.tickets.listar({ estado: 'ACTIVO', size: 8, sort: 'horaEntrada,desc' }),
-      hoy: this.tickets.listar({ desde: inicioDelDia(), size: 1 })
-    }), {
-      disparador: this.recargar$,
-      alError: fallo => {
-        this.errorDatos.set(mensajeError(fallo, 'No se han podido actualizar los datos de la barrera.'));
-        this.cargando.set(false);
-      }
-    })
-      .pipe(takeUntilDestroyed())
-      .subscribe(r => {
-        this.libres.set(r.libres);
-        this.dentro.set(r.dentro.content);
-        this.totalDentro.set(r.dentro.totalElements);
-        this.entradasHoy.set(r.hoy.totalElements);
+  ngOnInit(): void {
+    this.cargar();
+    this.temporizador = setInterval(() => this.cargar(), 10000);
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.temporizador);
+  }
+
+  /** Pide los tres datos de la pantalla; se llama al abrir, cada 10 s y tras registrar una entrada. */
+  cargar(): void {
+    this.plazas.disponibilidad().subscribe({
+      next: libres => {
+        this.libres.set(libres);
         this.actualizado.set(new Date());
         this.errorDatos.set('');
         this.cargando.set(false);
-      });
+      },
+      error: fallo => this.alFallar(fallo)
+    });
+
+    this.tickets.listar({ estado: 'ACTIVO', size: 8, sort: 'horaEntrada,desc' }).subscribe({
+      next: pagina => {
+        this.dentro.set(pagina.content);
+        this.totalDentro.set(pagina.totalElements);
+      },
+      error: fallo => this.alFallar(fallo)
+    });
+
+    this.tickets.listar({ desde: inicioDelDia(), size: 1 }).subscribe({
+      next: pagina => this.entradasHoy.set(pagina.totalElements),
+      error: fallo => this.alFallar(fallo)
+    });
+  }
+
+  private alFallar(fallo: unknown): void {
+    this.errorDatos.set(mensajeError(fallo, 'No se han podido actualizar los datos de la barrera.'));
+    this.cargando.set(false);
   }
 
   escribirMatricula(valor: string): void {
@@ -132,7 +143,7 @@ export class BarreraEntrada {
         this.enviando.set(false);
         this.ultimoTicket.set(ticket);
         this.matricula.set('');
-        this.recargar$.next();
+        this.cargar();
       },
       error: fallo => {
         this.enviando.set(false);

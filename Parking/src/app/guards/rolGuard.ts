@@ -3,12 +3,10 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthServicio } from '../services/authServicio';
 
-// Protege un grupo de rutas para uno o varios roles.
-//  - Sin sesión                       -> login.
-//  - Rol permitido                    -> pasa.
-//  - Rol conocido pero no permitido   -> se le lleva a SU pantalla de inicio (no se le echa de la app).
-//  - Rol desconocido                  -> se cierra la sesión y vuelve al login.
-// El backend vuelve a comprobar los permisos en cada petición: este guard solo mejora la experiencia.
+/**
+ * Deja pasar solo a los roles indicados. Sin sesión va al login; con otro rol conocido va a su
+ * propia pantalla de inicio. El backend vuelve a comprobar los permisos en cada petición.
+ */
 export const rolGuard = (roles: string[]): CanActivateFn => () => {
 
   const auth = inject(AuthServicio);

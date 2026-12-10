@@ -4,12 +4,8 @@ import { Routes } from '@angular/router';
 import { authGuard } from './guards/authGuard';
 import { rolGuard } from './guards/rolGuard';
 
-// Todas las pantallas cuelgan de Shell (barra lateral + cabecera). Cada rol tiene su grupo de rutas:
-//   ADMIN    -> /, /mapa, /tickets, ...
-//   OPERADOR -> /operador/...
-//   ABONADO  -> /abonado/...
-// rolGuard manda a cada usuario a su propia pantalla si intenta entrar en la de otro rol.
-// Cada pantalla se carga cuando se visita (loadComponent), así la primera carga pesa menos.
+// Cada rol tiene su grupo de rutas (ADMIN en /, OPERADOR en /operador, ABONADO en /abonado)
+// protegido por rolGuard. Las pantallas se cargan al visitarlas (loadComponent).
 export const routes: Routes = [
 
   {
