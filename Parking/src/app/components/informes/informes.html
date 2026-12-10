@@ -1,0 +1,51 @@
+<div class="pagina">
+  <div class="encabezado-pagina encabezado-con-acciones">
+    <div>
+      <h2>Informes</h2>
+      <p>Resumen de recaudación y ocupación a partir de los datos del parking.</p>
+    </div>
+    <button class="boton" type="button" (click)="cargar()" [disabled]="cargando">
+      <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+    </button>
+  </div>
+
+  @if (cargando) { <section class="panel"><p class="texto-secundario">Generando informes...</p></section> }
+  @if (error) { <div class="mensaje error">{{ error }} <button class="boton" type="button" (click)="cargar()">Volver a intentar</button></div> }
+
+  @if (!cargando) {
+    <div class="tarjetas-resumen">
+      <div class="tarjeta-resumen"><span>Recaudación acumulada mostrada</span><strong>{{ totalRecaudado | number:'1.2-2' }} €</strong></div>
+      <div class="tarjeta-resumen"><span>Tickets cobrados</span><strong>{{ totalTickets }}</strong></div>
+      <div class="tarjeta-resumen"><span>Plantas informadas</span><strong>{{ ocupacion.length }}</strong></div>
+    </div>
+
+    <section class="panel">
+      <h3>Ocupación por planta</h3>
+      @if (ocupacion.length === 0) { <p class="texto-secundario">No hay datos de ocupación.</p> }
+      <div class="tabla-contenedor">
+        <table>
+          <thead><tr><th>Planta</th><th>Total plazas</th><th>Ocupadas</th><th>Ocupación</th><th>Estancia media</th></tr></thead>
+          <tbody>
+            @for (dato of ocupacion; track dato.planta) {
+              <tr><td>{{ dato.planta }}</td><td>{{ dato.totalPlazas }}</td><td>{{ dato.plazasOcupadas }}</td><td>{{ dato.porcentajeOcupacion | number:'1.1-1' }} %</td><td>{{ dato.estanciaMedia | number:'1.0-0' }} min</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>Recaudación por día</h3>
+      @if (recaudacion.length === 0) { <p class="texto-secundario">Todavía no hay tickets cobrados en el periodo consultado.</p> }
+      @for (dia of recaudacion; track dia.dia) {
+        <div style="display:grid;grid-template-columns:110px minmax(100px,1fr) 100px;gap:12px;align-items:center;margin:14px 0;font-size:13px">
+          <span>{{ dia.dia }}</span>
+          <div style="height:12px;background:#edf2ee;border-radius:20px;overflow:hidden">
+            <div style="height:100%;background:#39775a;border-radius:20px" [style.width.%]="anchoBarra(dia.recaudacion)"></div>
+          </div>
+          <strong style="text-align:right;color:#244b36">{{ dia.recaudacion | number:'1.2-2' }} €</strong>
+        </div>
+      }
+    </section>
+  }
+</div>

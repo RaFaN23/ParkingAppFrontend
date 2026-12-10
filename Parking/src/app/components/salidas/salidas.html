@@ -1,0 +1,37 @@
+<div class="pagina">
+  <div class="encabezado-pagina">
+    <h2>Registrar salida</h2>
+    <p>Calcula el importe del ticket, registra el pago y libera la plaza.</p>
+  </div>
+
+  <section class="panel">
+    <h3>Localizar ticket activo</h3>
+    <form class="fila-formulario" (ngSubmit)="pagar()">
+      <div class="campo">
+        <label for="matricula">Matrícula</label>
+        <input id="matricula" name="matricula" [(ngModel)]="matricula" placeholder="1234BCD" maxlength="7" required>
+      </div>
+      <button class="boton" type="submit" [disabled]="cargando">{{ cargando ? 'Procesando...' : 'Calcular y cobrar salida' }}</button>
+    </form>
+    @if (error) { <p class="mensaje error">{{ error }}</p> }
+  </section>
+
+  @if (resultado) {
+    <section class="panel">
+      <h3>Pago registrado correctamente</h3>
+      <div class="tarjetas-resumen">
+        <div class="tarjeta-resumen"><span>Ticket</span><strong>#{{ resultado.id }}</strong></div>
+        <div class="tarjeta-resumen"><span>Matrícula</span><strong>{{ resultado.matricula }}</strong></div>
+        <div class="tarjeta-resumen"><span>Plaza liberada</span><strong>{{ resultado.numeroPlaza }}</strong></div>
+        <div class="tarjeta-resumen"><span>Tiempo estacionado</span><strong>{{ resultado.minutos }} min</strong></div>
+        <div class="tarjeta-resumen"><span>Descuento aplicado</span><strong>{{ resultado.importeDescuento | number:'1.2-2' }} €</strong></div>
+        <div class="tarjeta-resumen"><span>Total cobrado</span><strong>{{ resultado.importe | number:'1.2-2' }} €</strong></div>
+      </div>
+      @if (resultado.abonado) {
+        <p class="mensaje">Este vehículo tiene un abono vigente. Por eso el importe es 0,00 €.</p>
+      } @else {
+        <p class="mensaje">Cobro calculado según la tarifa guardada en el ticket. Ticket marcado como {{ resultado.estado }} y plaza liberada.</p>
+      }
+    </section>
+  }
+</div>

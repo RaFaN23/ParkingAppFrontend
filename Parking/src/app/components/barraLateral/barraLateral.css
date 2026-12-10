@@ -1,7 +1,11 @@
 
 .barraLateral {
   width: 250px;
+  height: 100vh;
   min-height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
   background: #102b25;
   color: #ffffff;
   display: flex;

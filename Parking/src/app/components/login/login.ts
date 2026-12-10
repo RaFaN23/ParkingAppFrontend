@@ -40,6 +40,11 @@ export class Login {
       .subscribe({
         next: () => {
           this.cargando.set(false);
+          if (this.auth.usuario()?.rol !== 'ADMIN') {
+            this.auth.logout();
+            this.error.set('Esta aplicación está reservada al personal administrador.');
+            return;
+          }
           this.router.navigate(['/']);
         },
 

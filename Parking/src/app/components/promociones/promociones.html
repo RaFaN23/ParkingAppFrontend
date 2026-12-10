@@ -1,0 +1,31 @@
+<div class="pagina">
+  <div class="encabezado-pagina">
+    <h2>Promociones</h2>
+    <p>Consulta los descuentos disponibles que se pueden aplicar a los tickets.</p>
+  </div>
+
+  <section class="panel">
+    <div class="cabecera-listado">
+      <h3>Catálogo de promociones</h3>
+      <button class="boton" type="button" (click)="cargar()" [disabled]="cargando">
+        <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+    </div>
+    <p class="nota">El backend actual permite consultar las promociones y aplicarlas desde la operativa de tickets. Todavía no dispone de endpoints para crear, editar o eliminar promociones; por eso esta pantalla muestra el catálogo real sin ofrecer acciones que aún no existen.</p>
+    @if (cargando) { <p class="texto-secundario">Cargando promociones...</p> }
+    @if (error) { <p class="mensaje error">{{ error }}</p> }
+    @if (!cargando && !error && promociones.length === 0) { <p class="texto-secundario">No hay promociones registradas.</p> }
+    @if (promociones.length > 0) {
+      <div class="tabla-contenedor">
+        <table>
+          <thead><tr><th>ID</th><th>Nombre</th><th>Tipo</th><th>Minutos de descuento</th></tr></thead>
+          <tbody>
+            @for (promocion of promociones; track promocion.id) {
+              <tr><td>#{{ promocion.id }}</td><td>{{ promocion.nombre }}</td><td>{{ promocion.tipo }}</td><td>{{ promocion.minDescuento }} min</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

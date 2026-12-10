@@ -20,7 +20,10 @@
 
 .contenido-principal {
   flex: 1;
+  min-height: 0;
   padding: 25px;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
 @media (max-width: 768px) {

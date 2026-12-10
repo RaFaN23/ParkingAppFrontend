@@ -1,0 +1,64 @@
+<div class="pagina">
+  <div class="encabezado-pagina">
+    <h2>Tickets</h2>
+    <p>Consulta y filtra los tickets registrados en el aparcamiento.</p>
+  </div>
+
+  <section class="panel">
+    <h3>Buscar tickets</h3>
+    <div class="fila-formulario">
+      <div class="campo">
+        <label for="matricula">Matrícula</label>
+        <input id="matricula" [(ngModel)]="matricula" placeholder="1234BCD">
+      </div>
+      <div class="campo">
+        <label for="estado">Estado</label>
+        <select id="estado" [(ngModel)]="estado">
+          <option value="">Todos</option>
+          <option value="ACTIVO">Activo</option>
+          <option value="PAGADO">Pagado</option>
+        </select>
+      </div>
+      <button class="boton" type="button" (click)="pagina = 0; buscar()">Buscar</button>
+      <button class="boton" type="button" (click)="limpiar()">Limpiar</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="cabecera-listado">
+      <h3>Listado de tickets <span class="texto-secundario">({{ totalTickets }} registros)</span></h3>
+      <button class="boton" type="button" (click)="buscar()" [disabled]="cargando">
+        <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+    </div>
+    @if (cargando) { <p class="texto-secundario">Cargando tickets...</p> }
+    @if (error) { <p class="mensaje error">{{ error }}</p> }
+    @if (!cargando && !error && tickets.length === 0) { <p class="texto-secundario">No hay tickets que coincidan con la búsqueda.</p> }
+    @if (tickets.length > 0) {
+      <div class="tabla-contenedor">
+        <table>
+          <thead><tr><th>ID</th><th>Matrícula</th><th>Entrada</th><th>Salida</th><th>Plaza</th><th>Estado</th><th>Minutos</th><th>Importe</th></tr></thead>
+          <tbody>
+            @for (ticket of tickets; track ticket.id) {
+              <tr>
+                <td>#{{ ticket.id }}</td><td>{{ ticket.matricula }}</td>
+                <td>{{ fecha(ticket.horaEntrada) }}</td><td>{{ fecha(ticket.horaSalida) }}</td>
+                <td>{{ ticket.numeroPlaza }}</td>
+                <td><span class="estado" [class.activo]="ticket.estado === 'ACTIVO'" [class.pagado]="ticket.estado === 'PAGADO'">{{ ticket.estado }}</span></td>
+                <td>{{ ticket.minutos ?? 0 }}</td><td>{{ (ticket.importe ?? 0) | number:'1.2-2' }} €</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="paginacion">
+        <button class="boton" type="button" (click)="cambiarPagina(-1)" [disabled]="pagina === 0">Anterior</button>
+        @for (numero of paginasVisibles(); track numero) {
+          <button class="boton boton-pagina" type="button" (click)="irPagina(numero)" [class.pagina-actual]="pagina === numero">{{ numero + 1 }}</button>
+        }
+        <span>Página {{ pagina + 1 }} de {{ totalPaginas || 1 }}</span>
+        <button class="boton" type="button" (click)="cambiarPagina(1)" [disabled]="pagina + 1 >= totalPaginas">Siguiente</button>
+      </div>
+    }
+  </section>
+</div>

@@ -1,0 +1,39 @@
+<div class="pagina">
+  <div class="encabezado-pagina">
+    <h2>Registrar entrada</h2>
+    <p>Da entrada a un vehículo y asigna automáticamente una plaza libre.</p>
+  </div>
+
+  <section class="panel">
+    <h3>Datos del vehículo</h3>
+    <form class="fila-formulario" (ngSubmit)="registrar()">
+      <div class="campo">
+        <label for="matricula">Matrícula</label>
+        <input id="matricula" name="matricula" [(ngModel)]="matricula" placeholder="1234BCD" maxlength="7" required>
+      </div>
+      <div class="campo">
+        <label for="tipo">Tipo de plaza</label>
+        <select id="tipo" name="tipo" [(ngModel)]="tipoPlaza">
+          <option value="normal">Normal</option>
+          <option value="movilidad reducida">Movilidad reducida</option>
+          <option value="cargador electrico">Cargador eléctrico</option>
+        </select>
+      </div>
+      <button class="boton" type="submit" [disabled]="cargando">{{ cargando ? 'Registrando...' : 'Registrar entrada' }}</button>
+    </form>
+    @if (error) { <p class="mensaje error">{{ error }}</p> }
+  </section>
+
+  @if (resultado) {
+    <section class="panel">
+      <h3>¡Entrada creada correctamente!</h3>
+      <div class="tarjetas-resumen">
+        <div class="tarjeta-resumen"><span>Ticket</span><strong>#{{ resultado.id }}</strong></div>
+        <div class="tarjeta-resumen"><span>Matrícula</span><strong>{{ resultado.matricula }}</strong></div>
+        <div class="tarjeta-resumen"><span>Plaza asignada</span><strong>{{ resultado.numeroPlaza }}</strong></div>
+        <div class="tarjeta-resumen"><span>Planta</span><strong>{{ resultado.planta }}</strong></div>
+      </div>
+      <p class="mensaje">La plaza se ha marcado como ocupada y el ticket ha quedado activo.</p>
+    </section>
+  }
+</div>

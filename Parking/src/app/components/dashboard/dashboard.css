@@ -218,3 +218,20 @@ td {
     padding: 15px;
   }
 }
+
+
+.cabecera-listado, .titulo-con-acciones, .encabezado-con-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.cabecera-listado h3 { margin: 0 0 14px; }
+.boton-actualizar {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 9px 16px; border: 0; border-radius: 8px;
+  background: #28664f; color: #fff; font-weight: 600; cursor: pointer;
+}
+.boton-actualizar:hover { background: #1d4939; }
+.boton-actualizar:disabled { opacity: .55; cursor: not-allowed; }

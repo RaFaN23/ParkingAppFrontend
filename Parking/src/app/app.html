@@ -1,5 +1,5 @@
 
-@if (auth.sesionIniciada()) {
+@if (auth.sesionIniciada() && auth.usuario()?.rol === 'ADMIN') {
 
   <div class="aplicacion">
 

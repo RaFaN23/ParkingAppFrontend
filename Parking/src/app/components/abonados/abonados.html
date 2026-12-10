@@ -1,0 +1,50 @@
+<div class="pagina">
+  <div class="encabezado-pagina">
+    <h2>Abonados</h2>
+    <p>Consulta los abonos y registra nuevas matrículas abonadas.</p>
+  </div>
+
+  <section class="panel">
+    <h3>Dar de alta un abono</h3>
+    <form class="fila-formulario" (ngSubmit)="crear()">
+      <div class="campo"><label for="matricula">Matrícula</label><input id="matricula" name="matricula" [(ngModel)]="matricula" maxlength="7" placeholder="1234BCD" required></div>
+      <div class="campo"><label for="fechaIni">Fecha de inicio</label><input id="fechaIni" name="fechaIni" type="date" [(ngModel)]="fechaIni" required></div>
+      <div class="campo"><label for="fechaFin">Fecha de fin</label><input id="fechaFin" name="fechaFin" type="date" [(ngModel)]="fechaFin" required></div>
+      <button class="boton" type="submit" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Crear abono' }}</button>
+    </form>
+    @if (mensaje) { <p class="mensaje">{{ mensaje }}</p> }
+    @if (error) { <p class="mensaje error">{{ error }}</p> }
+  </section>
+
+  <section class="panel">
+    <div class="cabecera-listado">
+      <h3>Abonados registrados</h3>
+      <button class="boton" type="button" (click)="cargar()" [disabled]="cargando">
+        <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+    </div>
+    @if (cargando) { <p class="texto-secundario">Cargando abonados...</p> }
+    @if (!cargando && abonados.length === 0 && !error) { <p class="texto-secundario">No hay abonados registrados.</p> }
+    @if (abonados.length > 0) {
+      <div class="tabla-contenedor">
+        <table>
+          <thead><tr><th>ID</th><th>Matrícula</th><th>Inicio</th><th>Fin</th><th>Estado actual</th></tr></thead>
+          <tbody>
+            @for (abonado of abonadosVisibles; track abonado.id) {
+              <tr><td>#{{ abonado.id }}</td><td>{{ abonado.matricula }}</td><td>{{ abonado.fechaIni }}</td><td>{{ abonado.fechaFin }}</td><td><span class="estado" [class.activo]="abonado.fechaFin >= hoy">{{ abonado.fechaFin >= hoy ? 'Vigente' : 'Caducado' }}</span></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (totalPaginas > 1) {
+        <div class="paginacion">
+          <button class="boton" type="button" (click)="cambiarPagina(pagina - 1)" [disabled]="pagina === 1">Anterior</button>
+          @for (numero of paginas(); track numero) {
+            <button class="boton boton-pagina" type="button" (click)="cambiarPagina(numero)" [class.pagina-actual]="pagina === numero">{{ numero }}</button>
+          }
+          <button class="boton" type="button" (click)="cambiarPagina(pagina + 1)" [disabled]="pagina === totalPaginas">Siguiente</button>
+        </div>
+      }
+    }
+  </section>
+</div>

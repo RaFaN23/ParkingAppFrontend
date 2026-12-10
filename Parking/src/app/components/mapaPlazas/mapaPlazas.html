@@ -1,4 +1,14 @@
 
+<div class="titulo titulo-con-acciones">
+  <div>
+    <h2>Mapa de plazas</h2>
+    <p>Distribución y estado de las plazas del parking</p>
+  </div>
+  <button class="boton-actualizar" type="button" (click)="obtenerPlazas()" [disabled]="cargando">
+    <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+  </button>
+</div>
+
 @if (cargando) {
   <p class="mensaje">Cargando mapa de plazas...</p>
 } @else if (error) {
@@ -6,11 +16,6 @@
 } @else {
 
   <div class="pagina-mapa">
-
-    <div class="titulo">
-      <h2>Mapa de plazas</h2>
-      <p>Distribución y estado de las plazas del parking</p>
-    </div>
 
     <div class="pestanas">
 

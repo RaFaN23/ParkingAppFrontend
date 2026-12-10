@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthServicio } from '../../services/authServicio';
 
 @Component({
@@ -9,6 +10,23 @@ import { AuthServicio } from '../../services/authServicio';
 })
 export class Cabecera {
   auth = inject(AuthServicio);
+  private router = inject(Router);
+
+  get tituloPagina(): string {
+    const ruta = this.router.url.split('?')[0];
+    const titulos: Record<string, string> = {
+      '/': 'Panel principal',
+      '/mapa': 'Mapa de plazas',
+      '/tickets': 'Tickets',
+      '/entradas': 'Entradas',
+      '/salidas': 'Salidas',
+      '/tarifas': 'Tarifas',
+      '/promociones': 'Promociones',
+      '/abonados': 'Abonados',
+      '/informes': 'Informes'
+    };
+    return titulos[ruta] ?? 'ParkControl';
+  }
 
   fechaActual = new Date();
 

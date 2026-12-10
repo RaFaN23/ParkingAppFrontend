@@ -1,0 +1,51 @@
+<div class="pagina">
+  <div class="encabezado-pagina">
+    <h2>Tarifas</h2>
+    <p>Consulta el histórico y registra nuevas tarifas para las próximas entradas.</p>
+  </div>
+
+  <section class="panel">
+    <h3>Crear nueva tarifa</h3>
+    <form class="fila-formulario" (ngSubmit)="crear()">
+      <div class="campo"><label for="cortesia">Minutos de cortesía</label><input id="cortesia" name="cortesia" type="number" min="0" [(ngModel)]="minCortesia" required></div>
+      <div class="campo"><label for="precio">Precio por minuto (€)</label><input id="precio" name="precio" type="number" min="0" step="0.01" [(ngModel)]="precioPorMin" required></div>
+      <div class="campo"><label for="tope">Tope máximo diario (€)</label><input id="tope" name="tope" type="number" min="0.01" step="0.01" [(ngModel)]="topeMaximo" required></div>
+      <div class="campo"><label for="fecha">Fecha de aplicación</label><input id="fecha" name="fecha" type="date" [(ngModel)]="fechaAplica" required></div>
+      <button class="boton" type="submit" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Guardar tarifa' }}</button>
+    </form>
+    @if (mensaje) { <p class="mensaje">{{ mensaje }}</p> }
+    @if (error) { <p class="mensaje error">{{ error }}</p> }
+  </section>
+
+  <section class="panel">
+    <div class="cabecera-listado">
+      <h3>Tarifas registradas</h3>
+      <button class="boton" type="button" (click)="cargar()" [disabled]="cargando">
+        <i class="pi pi-refresh"></i> {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+    </div>
+    @if (cargando) { <p class="texto-secundario">Cargando tarifas...</p> }
+    @if (!cargando && tarifas.length === 0) { <p class="texto-secundario">No hay tarifas registradas.</p> }
+    @if (tarifas.length > 0) {
+      <div class="tabla-contenedor">
+        <table>
+          <thead><tr><th>ID</th><th>Minutos cortesía</th><th>Precio/minuto</th><th>Tope máximo</th><th>Fecha de aplicación</th></tr></thead>
+          <tbody>
+            @for (tarifa of tarifasVisibles; track tarifa.idTarifa) {
+              <tr><td>#{{ tarifa.idTarifa }}</td><td>{{ tarifa.minCortesia }}</td><td>{{ tarifa.precioPorMin | number:'1.2-2' }} €</td><td>{{ tarifa.topeMaximo | number:'1.2-2' }} €</td><td>{{ tarifa.fechaAplica }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (totalPaginas > 1) {
+        <div class="paginacion">
+          <button class="boton" type="button" (click)="cambiarPagina(pagina - 1)" [disabled]="pagina === 1">Anterior</button>
+          @for (numero of paginas(); track numero) {
+            <button class="boton boton-pagina" type="button" (click)="cambiarPagina(numero)" [class.pagina-actual]="pagina === numero">{{ numero }}</button>
+          }
+          <button class="boton" type="button" (click)="cambiarPagina(pagina + 1)" [disabled]="pagina === totalPaginas">Siguiente</button>
+        </div>
+      }
+    }
+  </section>
+</div>
